@@ -54,6 +54,7 @@ export function DestinationEditor({
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(saveDestinationAction, initialState);
+  const [coverMediaId, setCoverMediaId] = useState(destination.cover_media_id ?? "");
   const [itTitle, setItTitle] = useState(initialItTitle);
   const [itStatus, setItStatus] = useState<"draft" | "published" | "archived">(initialItStatus);
   const [days, setDays] = useState<DayModel[]>(initialDays);
@@ -188,7 +189,11 @@ export function DestinationEditor({
           </label>
           <label className="admin-full">
             Cover photo
-            <select name="cover_media_id" defaultValue={destination.cover_media_id ?? ""}>
+            <select
+              name="cover_media_id"
+              value={coverMediaId}
+              onChange={(event) => setCoverMediaId(event.target.value)}
+            >
               <option value="">No photo (show terrain placeholder)</option>
               {media.map((m) => (
                 <option key={m.id} value={m.id}>

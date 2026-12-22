@@ -30,6 +30,7 @@ export function ProgrammesManager({
   const router = useRouter();
   const [editing, setEditing] = useState<ProgRow | null>(null);
   const [showNew, setShowNew] = useState(false);
+  const [newCoverMediaId, setNewCoverMediaId] = useState("");
   const [state, formAction, pending] = useActionState(saveProgrammeAction, init);
   const [delPending, startDel] = useTransition();
 
@@ -43,7 +44,7 @@ export function ProgrammesManager({
   };
 
   const active = showNew
-    ? { id: "", slug: "", name: "", description: "", cover_media_id: null, sort_order: programmes.length, status: "draft" as const }
+    ? { id: "", slug: "", name: "", description: "", cover_media_id: newCoverMediaId || null, sort_order: programmes.length, status: "draft" as const }
     : editing;
 
   return (
@@ -55,6 +56,7 @@ export function ProgrammesManager({
           className="button"
           onClick={() => {
             setEditing(null);
+            setNewCoverMediaId("");
             setShowNew(true);
           }}
         >
@@ -108,7 +110,15 @@ export function ProgrammesManager({
             </label>
             <label className="admin-full">
               Cover photo
-              <select name="cover_media_id" defaultValue={active.cover_media_id ?? ""}>
+              <select
+                name="cover_media_id"
+                value={active.cover_media_id ?? ""}
+                onChange={(event) => {
+                  const value = event.target.value || null;
+                  if (showNew) setNewCoverMediaId(value ?? "");
+                  else setEditing((current) => current ? { ...current, cover_media_id: value } : current);
+                }}
+              >
                 <option value="">None (terrain placeholder)</option>
                 {media.map((m) => (
                   <option key={m.id} value={m.id}>

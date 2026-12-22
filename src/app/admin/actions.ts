@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -20,6 +21,12 @@ async function getAuthedDb(role: "editor" | "owner" = "editor") {
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new Error("Supabase not configured.");
   return { session, supabase };
+}
+
+function revalidateMediaPickerRoutes() {
+  revalidatePath("/admin/destinations/[id]", "page");
+  revalidatePath("/admin/programmes", "page");
+  revalidatePath("/admin/pages/[id]", "page");
 }
 
 /* ---------------- DESTINATIONS ---------------- */
@@ -323,6 +330,7 @@ export async function registerUploadedMediaAction(input: {
     metadata: { consent_confirmed: parsed.data.consent_confirmed }
   });
   revalidatePublicContent();
+  revalidateMediaPickerRoutes();
   return { ok: true, message: "Photo uploaded to library." };
 }
 
@@ -347,6 +355,7 @@ export async function updateMediaMetaAction(input: unknown): Promise<ActionState
     metadata: { consent_confirmed: fields.consent_confirmed }
   });
   revalidatePublicContent();
+  revalidateMediaPickerRoutes();
   return { ok: true, message: "Photo details updated." };
 }
 
@@ -378,6 +387,7 @@ export async function deleteUnusedMediaAction(id: string): Promise<ActionState> 
 
   await logAudit({ actorEmail: session.email, action: "media.delete", entityType: "media", entityId: id });
   revalidatePublicContent();
+  revalidateMediaPickerRoutes();
   return { ok: true, message: "Photo removed." };
 }
 
