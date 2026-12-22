@@ -17,7 +17,7 @@
 ## Manual security & RLS audit checklist
 - [ ] Signed-out request to `/admin`, `/admin/destinations`, `/admin/pages`, `/admin/enquiries`, `/admin/departures`, `/admin/bookings`, `/admin/settings`, `/admin/dashboard` redirects to `/admin/login`.
 - [ ] Signed-out/non-allowlisted calls to `/api/admin/media/upload-url`, `/api/admin/enquiries/export`, and `/api/admin/bookings/export` return `401` or `403`.
-- [ ] Unverified or non-allowlisted Google account is signed out on `/auth/callback` with error message.
+- [ ] Unverified or non-allowlisted password account is denied access to `/admin` with an error message.
 - [ ] `editor` account cannot open `/admin/settings`, `/admin/departures`, `/admin/bookings`, or see Revenue/Paid bookings on `/admin/dashboard`.
 - [ ] Using Supabase publishable key (`sb_publishable_...`) directly: reading `admin_users`, `audit_log`, `enquiries`, `bookings`, `participants`, `payments`, `webhook_events`, `analytics_events`, and `analytics_daily` returns `0` rows or permission denied.
 - [ ] Calling `/api/cron/daily` without valid `Authorization: Bearer <CRON_SECRET>` returns `401`.

@@ -4,8 +4,8 @@ A plain-language guide to managing your website from your phone or computer. No 
 
 ## 1. Signing in
 1. Open your website address followed by `/admin` (for example, `https://yourdomain.com/admin`).
-2. Tap **Continue with Google** and pick your authorised Google account.
-3. Only emails added by the owner appear inside `/admin`. Any other Google account is signed out automatically.
+2. Enter your verified admin email address and password.
+3. Only active, verified emails added by the owner appear inside `/admin`. Other accounts are signed out automatically.
 4. Always tap **Sign out** when using a shared computer.
 
 **Roles:**

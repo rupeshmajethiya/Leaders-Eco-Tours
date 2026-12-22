@@ -19,7 +19,7 @@ test("blocks signed-out users", () => {
   });
 });
 
-test("blocks unverified Google emails even when listed in admin_users", () => {
+test("blocks unverified email addresses even when listed in admin_users", () => {
   assert.deepEqual(
     evaluateAdminAccess({ email: "owner@example.org", email_confirmed_at: null }, ownerRow, "editor"),
     { allowed: false, reason: "email_unverified" }

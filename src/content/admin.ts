@@ -7,23 +7,25 @@ export const adminCopy = {
   },
   login: {
     heading: "Admin sign-in",
-    subtitle: "Sign in with an authorised Google account to manage Leaders Eco Tours.",
-    googleButton: "Continue with Google",
-    loading: "Opening Google sign-in…",
+    subtitle: "Sign in with your authorised email and password to manage Leaders Eco Tours.",
+    emailLabel: "Email address",
+    passwordLabel: "Password",
+    submitButton: "Sign in",
+    loading: "Signing in…",
     backHome: "Back to website",
     errors: {
       not_configured:
         "Supabase environment variables are not set yet. Follow docs/SUPABASE_SETUP.md to connect your project.",
       email_unverified:
-        "Your Google email address is not verified. Verify it and try again.",
+        "This email address has not been verified. Contact the owner for help.",
       not_allowlisted:
-        "This Google account is not on the admin allowlist. Ask the owner to add your email.",
+        "This email address is not on the admin allowlist. Ask the owner to add your email.",
       inactive:
         "This admin account is currently disabled.",
       forbidden_role:
         "Your role does not have permission to view this section.",
-      oauth_failed:
-        "Sign-in could not be completed. Please try again."
+      login_failed:
+        "Sign-in failed. Check your email and password, then try again."
     }
   },
   shell: {
@@ -34,7 +36,7 @@ export const adminCopy = {
     ownerOnly: "Owner only",
     emptyStateTitle: "No data loaded yet",
     emptyStateText:
-      "Stage 1 sets up the database schema, Row Level Security, seed script, and Google sign-in. Content, enquiries, departures, payments, and analytics screens arrive in Stages 2–5."
+      "Stage 1 sets up the database schema, Row Level Security, seed script, and email/password sign-in. Content, enquiries, departures, payments, and analytics screens arrive in Stages 2–5."
   },
   nav: [
     { id: "dashboard", label: "Dashboard", href: "/admin/dashboard", stage: "Live", ownerOnly: false, note: "Visits, taps, enquiries, bookings, and revenue" },

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAdminCopy } from "@/lib/content";
-import { AdminLoginButton } from "@/components/admin-login-button";
+import { AdminLoginForm } from "@/components/admin-login-button";
 import "../admin.css";
 
 export const metadata: Metadata = {
@@ -33,10 +33,12 @@ export default async function AdminLoginPage({
           </p>
         )}
 
-        <AdminLoginButton
-          label={copy.login.googleButton}
+        <AdminLoginForm
+          emailLabel={copy.login.emailLabel}
+          passwordLabel={copy.login.passwordLabel}
+          submitLabel={copy.login.submitButton}
           loadingLabel={copy.login.loading}
-          errorLabel={copy.login.errors.oauth_failed}
+          errorLabel={copy.login.errors.login_failed}
         />
 
         <Link href="/" className="admin-back-link">

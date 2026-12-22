@@ -5,7 +5,7 @@ Put `BACKEND.md` in the project's `docs/` folder and commit. Send one prompt per
 > Read AGENTS.md, every file in docs/ (docs/BACKEND.md wins where they conflict) and the current code. Do not edit yet. Report what will change, any risks or contradictions, what you need from me (accounts, keys, owner decisions), and your plan for stage 1. Then update AGENTS.md so it no longer contradicts BACKEND.md.
 
 **1. Database and sign-in**
-> Set up Supabase: migrations, Row Level Security, seed from src/content, Google sign-in with the admin allowlist, empty /admin shell. Give me step-by-step setup for Supabase and Google Cloud OAuth. Include tests for blocked access. Do not ask me to paste secrets into chat. Stop when tests and build pass.
+> Set up Supabase: migrations, Row Level Security, seed from src/content, email/password sign-in with verified-email and admin-allowlist checks, and an empty /admin shell. Give me step-by-step setup for Supabase Auth email/password. Include tests for blocked access. Do not ask me to paste secrets into chat. Stop when tests and build pass.
 
 **2. Content management**
 > Build admin screens for destinations, itineraries, programmes, media and settings, with draft, preview and publish. Switch the public site to the database without changing its look. Add /destinations/[slug]. Stop for my review.

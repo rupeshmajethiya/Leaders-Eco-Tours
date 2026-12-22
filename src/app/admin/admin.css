@@ -41,14 +41,38 @@
   font-size: 1rem;
 }
 
-.admin-login-action {
+.admin-login-form {
   margin-top: 0.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
 }
 
-.admin-google-btn {
+.admin-login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--color-forest);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.admin-login-form input {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid #9ab0a4;
+  border-radius: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  background: #fbfdfb;
+  color: var(--color-ink);
+}
+
+.admin-login-form input:focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+.admin-login-submit {
   width: 100%;
   min-height: 48px;
 }
