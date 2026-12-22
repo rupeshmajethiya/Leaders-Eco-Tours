@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin-shell";
@@ -25,7 +26,7 @@ export default async function AdminBookingsPage() {
       <div className="admin-stack">
         <div className="admin-toolbar">
           <span className="admin-muted">{bookings.length} bookings (owner only)</span>
-          <a href="/api/admin/bookings/export" className="admin-link-btn">Export CSV</a>
+          <Link href="/api/admin/bookings/export" className="admin-link-btn">Export CSV</Link>
         </div>
 
         {bookings.length === 0 ? (

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { normalisePhone } from "@/lib/enquiries/schema";
-import { contentStatusSchema } from "@/lib/admin/schemas";
+import { normalisePhone } from "../enquiries/schema.ts";
+import { contentStatusSchema } from "../admin/schemas.ts";
 
 export const participantSchema = z.object({
   name: z.string().trim().min(2, "Enter participant name.").max(80),

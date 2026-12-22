@@ -26,6 +26,8 @@ export default async function AdminDashboardPage({
   const days = RANGES.includes(Number(rawRange) as (typeof RANGES)[number])
     ? Number(rawRange)
     : 30;
+  // Server rendering uses the current time to calculate the dashboard range.
+  // eslint-disable-next-line react-hooks/purity
   const sinceIso = new Date(Date.now() - days * 86_400_000).toISOString();
   const sinceDate = sinceIso.slice(0, 10);
 

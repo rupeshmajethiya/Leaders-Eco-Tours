@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { SiteSettings } from "@/types/site";
 import type { ImageCredit } from "@/content/credits";
 
@@ -31,7 +32,7 @@ export function Footer({
         <div className="footer-contact">
           <a href={site.phoneHref}>{site.phone}</a>
           <a href={site.whatsapp}>{site.whatsappLabel}</a>
-          <a href="/privacy">{site.privacy}</a>
+          <Link href="/privacy">{site.privacy}</Link>
         </div>
 
         <details className="credits-panel">

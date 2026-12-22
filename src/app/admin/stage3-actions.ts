@@ -8,8 +8,6 @@ import { logAudit } from "@/lib/admin/audit";
 import { pageInputSchema } from "@/lib/admin/page-blocks";
 import type { ActionState } from "./actions";
 
-export const PAGES_TAG = "pages";
-
 export async function savePageAction(payload: unknown): Promise<ActionState> {
   const session = await requireAdmin("editor");
   const supabase = await createSupabaseServerClient();
@@ -53,7 +51,7 @@ export async function savePageAction(payload: unknown): Promise<ActionState> {
     entityId: savedId,
     metadata: { slug: p.slug, status: p.status, blocks: p.blocks.length }
   });
-  revalidateTag(PAGES_TAG, "max");
+  revalidateTag("pages", "max");
   revalidatePath(`/${p.slug}`);
   revalidatePath("/sitemap.xml");
 
@@ -76,7 +74,7 @@ export async function archivePageAction(id: string): Promise<ActionState> {
   if (error) return { ok: false, message: error.message };
 
   await logAudit({ actorEmail: session.email, action: "page.archive", entityType: "page", entityId: id });
-  revalidateTag(PAGES_TAG, "max");
+  revalidateTag("pages", "max");
   if (row?.slug) revalidatePath(`/${row.slug}`);
   revalidatePath("/sitemap.xml");
   return { ok: true, message: "Page archived." };
