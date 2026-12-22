@@ -1,0 +1,327 @@
+import { unstable_cache } from "next/cache";
+import { sections } from "@/content/sections";
+import { site as staticSite } from "@/content/site";
+import { programmes as staticProgrammes } from "@/content/programmes";
+import { destinations as staticDestinations } from "@/content/destinations";
+import { safety as staticSafety } from "@/content/safety";
+import { destinationPageCopy } from "@/content/destination-page";
+import { adminCopy } from "@/content/admin";
+import {
+  destinationImage,
+  heroImage,
+  contactImage,
+  programmeImage
+} from "@/content/imagery";
+import { imageCredits, imageCreditsCopy } from "@/content/credits";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { resolveMediaUrl } from "@/lib/content/media-url";
+import { CONTENT_TAGS } from "@/lib/admin/audit";
+import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
+
+type DbMediaRow = {
+  id: string;
+  path: string;
+  alt: string;
+  credit: string;
+  author: string;
+  license: string;
+  license_url: string;
+  source_url: string;
+  illustrative: boolean;
+  consent_confirmed: boolean;
+};
+
+type DbSettingsRow = {
+  name: string;
+  tagline: string;
+  hero_line: string;
+  phone: string;
+  phone_href: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  social_links: Record<string, string> | null;
+  safety_points: SafetyItem[] | null;
+};
+
+type DbProgrammeRow = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  cover_media_id: string | null;
+  sort_order: number;
+  status: string;
+  draft: boolean;
+};
+
+type DbDestinationRow = {
+  id: string;
+  slug: string;
+  name: string;
+  state: string;
+  region: string;
+  summary: string;
+  duration: string;
+  best_season: string;
+  highlights: string[] | null;
+  inclusions: string[] | null;
+  exclusions: string[] | null;
+  programme_ids: string[] | null;
+  seo_title: string;
+  seo_description: string;
+  cover_media_id: string | null;
+  sort_order: number;
+  status: string;
+  draft: boolean;
+  updated_at: string;
+};
+
+type DbItineraryDayRow = {
+  day_number: number;
+  title: string;
+  summary: string;
+  activities: string[] | null;
+};
+
+async function fetchPublishedMediaMap(): Promise<Map<string, DbMediaRow & { url: string }>> {
+  const map = new Map<string, DbMediaRow & { url: string }>();
+  const db = createSupabaseAdminClient();
+  if (!db) return map;
+  const { data } = await db
+    .from("media")
+    .select("id, path, alt, credit, author, license, license_url, source_url, illustrative, consent_confirmed")
+    .is("deleted_at", null)
+    .eq("consent_confirmed", true);
+
+  if (!data) return map;
+  await Promise.all(
+    (data as DbMediaRow[]).map(async (row) => {
+      const url = await resolveMediaUrl(row.path);
+      if (url) map.set(row.id, { ...row, url });
+    })
+  );
+  return map;
+}
+
+const getCachedSettingsRow = unstable_cache(
+  async (): Promise<DbSettingsRow | null> => {
+    const db = createSupabaseAdminClient();
+    if (!db) return null;
+    const { data, error } = await db
+      .from("site_settings")
+      .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points")
+      .eq("id", 1)
+      .maybeSingle<DbSettingsRow>();
+    if (error || !data) return null;
+    return data;
+  },
+  ["site-settings-v1"],
+  { tags: [CONTENT_TAGS.settings], revalidate: 3600 }
+);
+
+const getCachedProgrammes = unstable_cache(
+  async () => {
+    const db = createSupabaseAdminClient();
+    if (!db) return null;
+    const { data, error } = await db
+      .from("programmes")
+      .select("id, slug, name, description, cover_media_id, sort_order, status, draft")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true });
+    if (error || !data || data.length === 0) return null;
+    const mediaMap = await fetchPublishedMediaMap();
+    return (data as DbProgrammeRow[]).map((row): Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } } => {
+      const media = row.cover_media_id ? mediaMap.get(row.cover_media_id) : undefined;
+      const fallback = programmeImage(row.name);
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        description: row.description,
+        order: row.sort_order,
+        published: row.status === "published",
+        draft: row.draft,
+        image: media
+          ? { src: media.url, alt: media.alt, subject: row.name, illustrative: media.illustrative }
+          : fallback
+      };
+    });
+  },
+  ["programmes-v1"],
+  { tags: [CONTENT_TAGS.programmes, CONTENT_TAGS.media], revalidate: 3600 }
+);
+
+const getCachedDestinations = unstable_cache(
+  async () => {
+    const db = createSupabaseAdminClient();
+    if (!db) return null;
+    const { data, error } = await db
+      .from("destinations")
+      .select("id, slug, name, state, region, summary, duration, best_season, highlights, inclusions, exclusions, programme_ids, seo_title, seo_description, cover_media_id, sort_order, status, draft, updated_at")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true });
+    if (error || !data || data.length === 0) return null;
+
+    const mediaMap = await fetchPublishedMediaMap();
+    const { data: itineraries } = await db
+      .from("itineraries")
+      .select("id, destination_id")
+      .eq("status", "published")
+      .is("deleted_at", null);
+
+    const itineraryByDest = new Map<string, string>();
+    for (const it of itineraries ?? []) {
+      itineraryByDest.set(it.destination_id, it.id);
+    }
+
+    const daysByItinerary = new Map<string, ItineraryDay[]>();
+    if (itineraryByDest.size > 0) {
+      const { data: dayRows } = await db
+        .from("itinerary_days")
+        .select("itinerary_id, day_number, title, summary, activities")
+        .in("itinerary_id", Array.from(itineraryByDest.values()))
+        .order("day_number", { ascending: true });
+
+      for (const row of (dayRows ?? []) as (DbItineraryDayRow & { itinerary_id: string })[]) {
+        const list = daysByItinerary.get(row.itinerary_id) ?? [];
+        list.push({
+          dayNumber: row.day_number,
+          title: row.title,
+          summary: row.summary,
+          activities: Array.isArray(row.activities) ? row.activities : []
+        });
+        daysByItinerary.set(row.itinerary_id, list);
+      }
+    }
+
+    return (data as DbDestinationRow[]).map((row): Destination & { image: { src: string; alt: string; subject: string; illustrative?: boolean } } => {
+      const media = row.cover_media_id ? mediaMap.get(row.cover_media_id) : undefined;
+      const fallback = destinationImage(row.name);
+      const itId = itineraryByDest.get(row.id);
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        state: row.state,
+        region: row.region,
+        summary: row.summary,
+        duration: row.duration,
+        bestSeason: row.best_season,
+        highlights: Array.isArray(row.highlights) ? row.highlights : [],
+        inclusions: Array.isArray(row.inclusions) ? row.inclusions : [],
+        exclusions: Array.isArray(row.exclusions) ? row.exclusions : [],
+        programmeIds: Array.isArray(row.programme_ids) ? row.programme_ids : [],
+        itinerary: itId ? (daysByItinerary.get(itId) ?? []) : [],
+        order: row.sort_order,
+        published: row.status === "published",
+        draft: row.draft,
+        seo: row.seo_title || row.seo_description ? { title: row.seo_title, description: row.seo_description } : undefined,
+        updatedAt: row.updated_at,
+        image: media ? { src: media.url, alt: media.alt, subject: row.name } : fallback
+      };
+    });
+  },
+  ["destinations-v1"],
+  { tags: [CONTENT_TAGS.destinations, CONTENT_TAGS.media], revalidate: 3600 }
+);
+
+const getCachedCredits = unstable_cache(
+  async () => {
+    const db = createSupabaseAdminClient();
+    if (!db) return null;
+    const { data, error } = await db
+      .from("media")
+      .select("id, alt, author, license, license_url, source_url, illustrative, consent_confirmed")
+      .is("deleted_at", null)
+      .eq("consent_confirmed", true)
+      .neq("source_url", "");
+    if (error || !data || data.length === 0) return null;
+    return data.map((row) => ({
+      id: row.id as string,
+      label: row.alt as string,
+      author: row.author as string,
+      license: row.license as string,
+      licenseUrl: row.license_url as string,
+      sourceUrl: row.source_url as string,
+      illustrative: Boolean(row.illustrative)
+    }));
+  },
+  ["credits-v1"],
+  { tags: [CONTENT_TAGS.media], revalidate: 3600 }
+);
+
+export async function getSiteSettings() {
+  const row = await getCachedSettingsRow();
+  if (!row) return staticSite;
+  return {
+    ...staticSite,
+    name: row.name || staticSite.name,
+    tagline: row.tagline || staticSite.tagline,
+    heroLine: { ...staticSite.heroLine, text: row.hero_line || staticSite.heroLine.text },
+    phone: row.phone || staticSite.phone,
+    phoneHref: row.phone_href || staticSite.phoneHref,
+    whatsapp: row.whatsapp || staticSite.whatsapp,
+    email: row.email ?? staticSite.email,
+    address: row.address ?? staticSite.address
+  };
+}
+
+export async function getProgrammes() {
+  const fromDb = await getCachedProgrammes();
+  if (fromDb) return fromDb;
+  return staticProgrammes
+    .filter((item) => item.published)
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({ ...item, image: programmeImage(item.name) }));
+}
+
+export async function getDestinations() {
+  const fromDb = await getCachedDestinations();
+  if (fromDb) return fromDb;
+  return staticDestinations
+    .filter((item) => item.published)
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({ ...item, image: destinationImage(item.name) }));
+}
+
+export async function getDestinationSlugs() {
+  const all = await getDestinations();
+  return all.map((item) => item.slug);
+}
+
+export async function getDestinationBySlug(slug: string) {
+  const published = await getDestinations();
+  const index = published.findIndex((item) => item.slug === slug);
+  if (index === -1) return null;
+  const destination = published[index];
+  const prev = index > 0 ? published[index - 1] : null;
+  const next = index < published.length - 1 ? published[index + 1] : null;
+  return { destination, index, total: published.length, prev, next, all: published };
+}
+
+export async function getSafety(): Promise<SafetyItem[]> {
+  const row = await getCachedSettingsRow();
+  if (row && Array.isArray(row.safety_points) && row.safety_points.length > 0) {
+    return row.safety_points
+      .filter((item) => item.published !== false)
+      .sort((a, b) => a.order - b.order);
+  }
+  return staticSafety.filter((item) => item.published).sort((a, b) => a.order - b.order);
+}
+
+export async function getHeroImage() { return heroImage; }
+export async function getContactImage() { return contactImage; }
+
+export async function getImageCredits() {
+  const fromDb = await getCachedCredits();
+  return { copy: imageCreditsCopy, items: fromDb ?? imageCredits };
+}
+
+export async function getDestinationPageCopy() { return destinationPageCopy; }
+export async function getAdminCopy() { return adminCopy; }
+export async function getSections() { return sections; }
+export { getEnquiryCopy } from "./enquiry";
+export { getLaunchCopy } from "./launch";

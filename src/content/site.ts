@@ -1,0 +1,49 @@
+export const site = {
+  name: "LEADERS ECO TOURS",
+  tagline: "Explore. Experience. Learn. Lead.",
+  heroLine: { text: "Camps and educational journeys across India for children, teenagers, college students and school groups.", draft: true },
+  phone: "+91 90498 04479",
+  phoneHref: "tel:+919049804479",
+  whatsapp: "https://wa.me/919049804479",
+  email: "",
+  address: "",
+  navigation: [
+    { label: "Programmes", href: "#programmes" },
+    { label: "Destinations", href: "/destinations" },
+    { label: "Safety", href: "#safety" },
+    { label: "Contact", href: "#contact" }
+  ],
+  enquire: "Enquire now",
+  call: "Call",
+  whatsappLabel: "WhatsApp",
+  whatsappUs: "WhatsApp us",
+  privacy: "Privacy",
+  skip: "Skip to content",
+  sectionHeadings: { programmes: "Our Programmes", destinations: "Our Destinations", safety: "Your Child's Safety Is Our Priority", contact: "Contact Us" },
+  destinationCopy: {
+    intro: "From the Himalayas to the Western Ghats: adventures, learning and memories across India.",
+    closing: "And many more destinations across India. Ask us about the place you have in mind.",
+    previousStop: "Previous destination",
+    nextStop: "Next destination",
+    stopLabel: "Stop",
+    ofLabel: "of",
+    directionLabel: "North to South",
+    askLabel: "View camp & itinerary",
+    exploreAll: "Explore all destinations",
+    allRegions: "All camps",
+    gridHeading: "All camps, north to south",
+    askCustomHeading: "Planning a different destination?",
+    carouselLabel: "Destination camps carousel"
+  },
+  contactCopy: {
+    callLabel: "Call us directly",
+    whatsappSub: "Fastest way to reach us",
+    directHeading: "Speak with us"
+  },
+  logoAlt: "Leaders Eco Tours",
+  menu: "Menu",
+  closeMenu: "Close",
+  copyright: "©"
+} as const;
+
+

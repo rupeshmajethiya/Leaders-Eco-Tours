@@ -1,0 +1,427 @@
+"use server";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { logAudit, revalidatePublicContent } from "@/lib/admin/audit";
+import {
+  destinationInputSchema,
+  itinerarySaveSchema,
+  linesToArray,
+  mediaMetaSchema,
+  programmeInputSchema,
+  siteSettingsSchema
+} from "@/lib/admin/schemas";
+
+export type ActionState = { ok: boolean; message: string };
+
+async function getAuthedDb(role: "editor" | "owner" = "editor") {
+  const session = await requireAdmin(role);
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) throw new Error("Supabase not configured.");
+  return { session, supabase };
+}
+
+/* ---------------- DESTINATIONS ---------------- */
+export async function saveDestinationAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const raw = {
+    id: String(formData.get("id") ?? "").trim() || undefined,
+    name: String(formData.get("name") ?? ""),
+    slug: String(formData.get("slug") ?? ""),
+    state: String(formData.get("state") ?? ""),
+    region: String(formData.get("region") ?? ""),
+    summary: String(formData.get("summary") ?? ""),
+    duration: String(formData.get("duration") ?? ""),
+    best_season: String(formData.get("best_season") ?? ""),
+    highlights: linesToArray(String(formData.get("highlights") ?? "")),
+    inclusions: linesToArray(String(formData.get("inclusions") ?? "")),
+    exclusions: linesToArray(String(formData.get("exclusions") ?? "")),
+    seo_title: String(formData.get("seo_title") ?? ""),
+    seo_description: String(formData.get("seo_description") ?? ""),
+    cover_media_id: String(formData.get("cover_media_id") ?? "").trim() || null,
+    sort_order: Number(formData.get("sort_order") ?? 0),
+    status: String(formData.get("status") ?? "draft")
+  };
+
+  const parsed = destinationInputSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form fields." };
+  }
+
+  const d = parsed.data;
+  const recordId = d.id ?? d.slug;
+
+  const { error } = await supabase.from("destinations").upsert(
+    {
+      id: recordId,
+      name: d.name,
+      slug: d.slug,
+      state: d.state,
+      region: d.region,
+      summary: d.summary,
+      duration: d.duration,
+      best_season: d.best_season,
+      highlights: d.highlights,
+      inclusions: d.inclusions,
+      exclusions: d.exclusions,
+      seo_title: d.seo_title,
+      seo_description: d.seo_description,
+      cover_media_id: d.cover_media_id,
+      sort_order: d.sort_order,
+      status: d.status,
+      draft: d.status !== "published",
+      deleted_at: null,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: d.id ? "destination.update" : "destination.create",
+    entityType: "destination",
+    entityId: recordId,
+    metadata: { status: d.status, slug: d.slug }
+  });
+  revalidatePublicContent(d.slug);
+
+  if (!d.id) {
+    redirect(`/admin/destinations/${recordId}`);
+  }
+  return { ok: true, message: `Saved ${d.name} (${d.status}).` };
+}
+
+export async function softDeleteDestinationAction(id: string): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const { data: row } = await supabase
+    .from("destinations")
+    .select("slug")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await supabase
+    .from("destinations")
+    .update({ deleted_at: new Date().toISOString(), status: "archived", updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) return { ok: false, message: error.message };
+  await logAudit({
+    actorEmail: session.email,
+    action: "destination.delete",
+    entityType: "destination",
+    entityId: id
+  });
+  revalidatePublicContent(row?.slug);
+  return { ok: true, message: "Destination moved to archive." };
+}
+
+export async function reorderDestinationAction(
+  id: string,
+  direction: "up" | "down"
+): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const { data: rows } = await supabase
+    .from("destinations")
+    .select("id, sort_order, slug")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
+
+  if (!rows || rows.length < 2) return { ok: false, message: "Nothing to reorder." };
+  const idx = rows.findIndex((r) => r.id === id);
+  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (idx < 0 || swapIdx < 0 || swapIdx >= rows.length) return { ok: true, message: "Already at boundary." };
+
+  const a = rows[idx];
+  const b = rows[swapIdx];
+  await supabase.from("destinations").update({ sort_order: b.sort_order }).eq("id", a.id);
+  await supabase.from("destinations").update({ sort_order: a.sort_order }).eq("id", b.id);
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "destination.reorder",
+    entityType: "destination",
+    entityId: id,
+    metadata: { direction }
+  });
+  revalidatePublicContent(a.slug);
+  return { ok: true, message: "Order updated." };
+}
+
+/* ---------------- ITINERARIES ---------------- */
+export async function saveItineraryAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const parsed = itinerarySaveSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid itinerary data." };
+  }
+  const { destination_id, title, status, days } = parsed.data;
+
+  const { data: existing } = await supabase
+    .from("itineraries")
+    .select("id")
+    .eq("destination_id", destination_id)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  let itineraryId = existing?.id as string | undefined;
+  if (itineraryId) {
+    const { error } = await supabase
+      .from("itineraries")
+      .update({ title, status, updated_at: new Date().toISOString() })
+      .eq("id", itineraryId);
+    if (error) return { ok: false, message: error.message };
+  } else {
+    const { data: created, error } = await supabase
+      .from("itineraries")
+      .insert({ destination_id, title, status })
+      .select("id")
+      .single();
+    if (error || !created) return { ok: false, message: error?.message ?? "Failed to create itinerary." };
+    itineraryId = created.id;
+  }
+
+  // Replace days atomically for this itinerary
+  const { error: delErr } = await supabase
+    .from("itinerary_days")
+    .delete()
+    .eq("itinerary_id", itineraryId);
+  if (delErr) return { ok: false, message: delErr.message };
+
+  if (days.length > 0) {
+    const normalized = days.map((day, idx) => ({
+      itinerary_id: itineraryId,
+      day_number: idx + 1,
+      title: day.title,
+      summary: day.summary,
+      activities: day.activities,
+      photo_media_id: day.photo_media_id ?? null
+    }));
+    const { error: insErr } = await supabase.from("itinerary_days").insert(normalized);
+    if (insErr) return { ok: false, message: insErr.message };
+  }
+
+  const { data: dest } = await supabase
+    .from("destinations")
+    .select("slug")
+    .eq("id", destination_id)
+    .maybeSingle();
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "itinerary.save",
+    entityType: "itinerary",
+    entityId: itineraryId,
+    metadata: { destination_id, days: days.length, status }
+  });
+  revalidatePublicContent(dest?.slug);
+  return { ok: true, message: `Itinerary saved (${days.length} days, ${status}).` };
+}
+
+/* ---------------- PROGRAMMES ---------------- */
+export async function saveProgrammeAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const parsed = programmeInputSchema.safeParse({
+    id: String(formData.get("id") ?? "").trim() || undefined,
+    name: String(formData.get("name") ?? ""),
+    slug: String(formData.get("slug") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    cover_media_id: String(formData.get("cover_media_id") ?? "").trim() || null,
+    sort_order: Number(formData.get("sort_order") ?? 0),
+    status: String(formData.get("status") ?? "draft")
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check programme fields." };
+  }
+  const p = parsed.data;
+  const id = p.id ?? p.slug;
+  const { error } = await supabase.from("programmes").upsert(
+    {
+      id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      cover_media_id: p.cover_media_id,
+      sort_order: p.sort_order,
+      status: p.status,
+      draft: p.status !== "published",
+      deleted_at: null,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: p.id ? "programme.update" : "programme.create",
+    entityType: "programme",
+    entityId: id,
+    metadata: { status: p.status }
+  });
+  revalidatePublicContent();
+  return { ok: true, message: `Saved ${p.name} (${p.status}).` };
+}
+
+export async function softDeleteProgrammeAction(id: string): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const { error } = await supabase
+    .from("programmes")
+    .update({ deleted_at: new Date().toISOString(), status: "archived", updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, message: error.message };
+  await logAudit({ actorEmail: session.email, action: "programme.delete", entityType: "programme", entityId: id });
+  revalidatePublicContent();
+  return { ok: true, message: "Programme archived." };
+}
+
+/* ---------------- MEDIA ---------------- */
+export async function registerUploadedMediaAction(input: {
+  id: string;
+  path: string;
+  alt: string;
+  credit: string;
+  author: string;
+  license: string;
+  width: number;
+  height: number;
+  illustrative: boolean;
+  consent_confirmed: boolean;
+}): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const parsed = mediaMetaSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid media metadata." };
+  }
+  const { error } = await supabase.from("media").insert({
+    id: parsed.data.id,
+    path: input.path,
+    alt: parsed.data.alt,
+    credit: parsed.data.credit,
+    author: parsed.data.author,
+    license: parsed.data.license,
+    illustrative: parsed.data.illustrative,
+    width: input.width || null,
+    height: input.height || null,
+    consent_confirmed: parsed.data.consent_confirmed
+  });
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "media.upload",
+    entityType: "media",
+    entityId: parsed.data.id,
+    metadata: { consent_confirmed: parsed.data.consent_confirmed }
+  });
+  revalidatePublicContent();
+  return { ok: true, message: "Photo uploaded to library." };
+}
+
+export async function updateMediaMetaAction(input: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+  const parsed = mediaMetaSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid metadata." };
+  }
+  const { id, ...fields } = parsed.data;
+  const { error } = await supabase
+    .from("media")
+    .update({ ...fields, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "media.update",
+    entityType: "media",
+    entityId: id,
+    metadata: { consent_confirmed: fields.consent_confirmed }
+  });
+  revalidatePublicContent();
+  return { ok: true, message: "Photo details updated." };
+}
+
+export async function deleteUnusedMediaAction(id: string): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("editor");
+
+  const [{ count: destCount }, { count: progCount }, { count: dayCount }] = await Promise.all([
+    supabase.from("destinations").select("id", { count: "exact", head: true }).eq("cover_media_id", id).is("deleted_at", null),
+    supabase.from("programmes").select("id", { count: "exact", head: true }).eq("cover_media_id", id).is("deleted_at", null),
+    supabase.from("itinerary_days").select("id", { count: "exact", head: true }).eq("photo_media_id", id)
+  ]);
+
+  if ((destCount ?? 0) + (progCount ?? 0) + (dayCount ?? 0) > 0) {
+    return { ok: false, message: "This photo is still in use by a destination, programme, or itinerary day." };
+  }
+
+  const { data: row } = await supabase.from("media").select("path").eq("id", id).maybeSingle();
+  const { error } = await supabase
+    .from("media")
+    .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, message: error.message };
+
+  // Remove uploaded object from private bucket if it lives in Supabase Storage
+  if (row?.path && !row.path.startsWith("/")) {
+    const admin = createSupabaseAdminClient();
+    await admin?.storage.from("camp-media").remove([row.path]);
+  }
+
+  await logAudit({ actorEmail: session.email, action: "media.delete", entityType: "media", entityId: id });
+  revalidatePublicContent();
+  return { ok: true, message: "Photo removed." };
+}
+
+/* ---------------- SETTINGS (OWNER ONLY) ---------------- */
+export async function saveSettingsAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const parsed = siteSettingsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check settings fields." };
+  }
+  const s = parsed.data;
+  const safety_points = s.safety_points.map((pt, order) => ({
+    id: pt.id,
+    slug: pt.id,
+    text: pt.text,
+    placement: pt.placement,
+    order,
+    published: true
+  }));
+
+  const { error } = await supabase.from("site_settings").upsert(
+    {
+      id: 1,
+      name: s.name,
+      tagline: s.tagline,
+      hero_line: s.hero_line,
+      phone: s.phone,
+      phone_href: s.phone_href,
+      whatsapp: s.whatsapp,
+      email: s.email,
+      address: s.address,
+      social_links: {
+        instagram: s.social_instagram,
+        facebook: s.social_facebook,
+        youtube: s.social_youtube
+      },
+      safety_points,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({ actorEmail: session.email, action: "settings.update", entityType: "site_settings", entityId: "1" });
+  revalidatePublicContent();
+  return { ok: true, message: "Site settings saved and published." };
+}
