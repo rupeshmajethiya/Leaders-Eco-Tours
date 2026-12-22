@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { getAdminCopy } from "@/lib/content";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { AdminShell } from "@/components/admin-shell";
@@ -8,7 +9,7 @@ import "../admin.css";
 export const dynamic = "force-dynamic";
 
 export default async function AdminMediaPage() {
-  const session = await requireAdmin("editor");
+  const [session, copy] = await Promise.all([requireAdmin("editor"), getAdminCopy()]);
   const supabase = await createSupabaseServerClient();
 
   const { data } = supabase
@@ -37,7 +38,7 @@ export default async function AdminMediaPage() {
 
   return (
     <AdminShell session={session} active="media" title="Media library">
-      <MediaManager items={items} />
+      <MediaManager items={items} copy={copy.media} />
     </AdminShell>
   );
 }

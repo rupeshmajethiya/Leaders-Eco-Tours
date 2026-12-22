@@ -26,11 +26,12 @@ A plain-language guide to managing your website from your phone or computer. No 
 Open **Programmes** to add, edit, reorder, or archive camps such as Summer camps or School educational trips.
 
 ## 4. Uploading photos & child consent
-1. Open **Media** and pick an image file from your phone or computer.
-2. Your browser automatically shrinks it to WebP (under 400 KB) and strips hidden GPS/location details before upload.
-3. Write a short description in **Alt text** (helps visitors using screen readers and Google search).
-4. **Important:** Do **not** tick **Consent confirmed** for any photo showing identifiable children unless you have written parental consent on file. Photos without consent stay hidden from the public website.
-5. You can only delete a photo if no destination, programme, or itinerary day is using it.
+1. Open **Media** and drag several image files into the upload area, or tap it to choose files from your phone or computer.
+2. Add or remove images from the queue. Write a separate **Alt text** description for each image (helps visitors using screen readers and Google search).
+3. Credit, photographer and licence details apply to the whole upload batch. Group photos with the same credit details together.
+4. Your browser processes and uploads each image one at a time, converting it to WebP (max 2000 px, aiming under 400 KB) and stripping hidden GPS/location details before upload.
+5. **Important:** Clear each image separately for public use only if no identifiable children appear or written parental consent is on file. Unconfirmed images stay hidden from the public website.
+6. Uploaded images are stored in the site's Supabase Storage bucket; the free plan includes 1 GB file storage and 5 GB egress. Keep images compressed and remove unused items. You can only delete a photo if no destination, programme, or itinerary day is using it.
 
 ## 5. Custom pages (terms, refunds, FAQs, campaigns)
 Open **Pages → + New page**. Choose a short URL slug (like `refund-policy`), then add blocks (Heading, Text, Photo, Gallery, Itinerary, FAQ, or Call to action). Use **Preview draft** before switching to **Published**.

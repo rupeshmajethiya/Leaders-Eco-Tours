@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { checkAdminSession } from "@/lib/auth/require-admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
       : parsed.data.contentType === "image/png"
       ? "png"
       : "jpg";
-  const mediaId = `${safeBase}-${Date.now().toString(36)}`;
+  const mediaId = `${safeBase}-${randomUUID()}`;
   const path = `uploads/${mediaId}.${ext}`;
 
   const { data, error } = await admin.storage

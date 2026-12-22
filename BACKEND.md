@@ -58,6 +58,8 @@ Migrate the current `src/content/` data with a seed script. Keep the `lib/conten
 ## Photos
 Resize and convert to WebP in the browser (longest side 2000 px, aim under 400 KB), strip location metadata, upload with a signed URL, serve through `next/image`. A photo showing identifiable children cannot be published until consent is confirmed.
 
+Use the existing private Supabase Storage bucket for the first implementation. Its Free plan includes 1 GB of file storage and 5 GB of egress, so compress images before upload and monitor usage. Cloudflare R2 is a possible future move if egress or storage becomes the limiting factor: its Free allowance includes 10 GB-month of Standard storage and zero egress fees, but it requires separate bucket, upload-signing, and delivery configuration. Cloudinary is an option when managed image transformations are the priority, but its free-plan quotas are account/plan limits to verify before migration. Vercel Blob is simple to connect to Vercel but creates a platform dependency and its Hobby allowance is shared with other Vercel services; it is not the selected storage target.
+
 ## Payments
 1. Visitor picks a departure and seats; server computes the amount from the database. Never trust an amount from the browser.
 2. Server holds seats in one atomic transaction (15 minutes) and creates a Razorpay order.

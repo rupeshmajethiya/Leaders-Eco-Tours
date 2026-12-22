@@ -28,6 +28,45 @@ export const adminCopy = {
         "Sign-in failed. Check your email and password, then try again."
     }
   },
+  media: {
+    uploadHeading: "Add photos",
+    uploadInstructions:
+      "Drop multiple images here or choose files. Each image is converted to WebP (max 2000 px, target under 400 KB) and location metadata is stripped in your browser.",
+    dropPrompt: "Drag images here, or click to choose files",
+    dropHint: "JPEG, PNG and WebP. You can add more images before uploading.",
+    queuedHeading: "Images ready to upload",
+    altLabel: "Alt text for this image (required)",
+    removeImage: "Remove image",
+    creditLabel: "Credit label (applies to this upload batch)",
+    authorLabel: "Author / photographer (applies to this upload batch)",
+    licenseLabel: "Licence (applies to this upload batch)",
+    licensePlaceholder: "e.g. Owned by Leaders Eco Tours",
+    illustrativeLabel: "These images are illustrative landscapes, not photos of our camps",
+    consentLabel:
+      "Cleared for public use: no identifiable children, or written parental consent is on file",
+    consentNotice:
+      "Confirm each image only when no identifiable children appear or written parental consent is on file. Unconfirmed images stay hidden from the public website.",
+    chooseImage: "Choose at least one image file.",
+    invalidFiles: "Skipped unsupported files: ",
+    altRequired: "Enter alt text of at least 2 characters for every image.",
+    prepareUploadFailed: "Could not prepare upload.",
+    uploadFailed: "Upload failed.",
+    uploadButton: "Upload images",
+    uploadingButton: "Converting & uploading…",
+    uploadSuccessOne: "One image uploaded. It was converted to WebP and location metadata was stripped.",
+    uploadSuccessMany: "{count} images uploaded. They were converted to WebP and location metadata was stripped.",
+    uploadPartialOne: "One image uploaded; some files failed:",
+    uploadPartialMany: "{count} images uploaded; some files failed:",
+    uploadNothing: "No images were uploaded. Failed files:",
+    uploadedSize: "{name} ({size} KB WebP)",
+    emptyLibrary: "No images have been uploaded yet.",
+    consentConfirmed: "Consent confirmed",
+    noConsent: "Hidden (no consent)",
+    illustrativeBadge: "Illustrative",
+    confirmConsent: "Confirm consent",
+    revokeConsent: "Revoke consent",
+    delete: "Delete"
+  },
   shell: {
     heading: "Admin workspace",
     intro:
