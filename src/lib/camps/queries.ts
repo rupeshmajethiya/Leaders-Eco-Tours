@@ -1,0 +1,374 @@
+import { unstable_cache } from "next/cache";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { resolveMediaUrl } from "@/lib/content/media-url";
+import { CONTENT_TAGS } from "@/lib/admin/audit";
+import {
+  DEFAULT_CAMP_SETTINGS,
+  mergeCampSettings,
+  type CampUiSettings
+} from "@/lib/camps/defaults";
+import { resolveRedirectChain } from "@/lib/camps/redirects";
+
+export type ResolvedMedia = { id: string; url: string; alt: string };
+
+export type PublicCampCategory = {
+  id: string;
+  slug: string;
+  name: string;
+  intro: string;
+  sortOrder: number;
+  cardImage: ResolvedMedia | null;
+  bannerImage: ResolvedMedia | null;
+  seoTitle: string;
+  seoDescription: string;
+  campCount: number;
+};
+
+export type PublicCampSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  location: string;
+  shortSummary: string;
+  duration: string;
+  ageGroup: string;
+  difficulty: string;
+  pricePaise: number | null;
+  priceNote: string;
+  heroImage: ResolvedMedia | null;
+  canonicalCategorySlug: string;
+};
+
+export type PublicCampDetail = PublicCampSummary & {
+  overview: string;
+  dates: string;
+  highlights: string[];
+  inclusions: string[];
+  exclusions: string[];
+  thingsToCarry: string[];
+  gallery: ResolvedMedia[];
+  hasPdf: boolean;
+  itineraryPdfName: string;
+  categories: Array<{ id: string; slug: string; name: string }>;
+  canonicalCategoryId: string | null;
+  seoTitle: string;
+  seoDescription: string;
+};
+
+async function fetchMediaMap(ids: string[]): Promise<Map<string, ResolvedMedia>> {
+  const map = new Map<string, ResolvedMedia>();
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (unique.length === 0) return map;
+  const db = createSupabaseAdminClient();
+  if (!db) return map;
+
+  const { data } = await db
+    .from("media")
+    .select("id, path, alt")
+    .in("id", unique)
+    .is("deleted_at", null)
+    .eq("consent_confirmed", true);
+
+  await Promise.all(
+    (data ?? []).map(async (row) => {
+      const url = await resolveMediaUrl(row.path as string);
+      if (url) map.set(row.id as string, { id: row.id as string, url, alt: row.alt as string });
+    })
+  );
+  return map;
+}
+
+export const getCampUiSettings = unstable_cache(
+  async (): Promise<CampUiSettings> => {
+    const db = createSupabaseAdminClient();
+    if (!db) return DEFAULT_CAMP_SETTINGS;
+    const { data } = await db
+      .from("site_settings")
+      .select("camp_settings")
+      .eq("id", 1)
+      .maybeSingle();
+    return mergeCampSettings(data?.camp_settings);
+  },
+  ["camp-ui-settings-v1"],
+  { tags: [CONTENT_TAGS.settings, CONTENT_TAGS.camps], revalidate: 3600 }
+);
+
+export const getVisibleCategories = unstable_cache(
+  async (): Promise<PublicCampCategory[]> => {
+    const db = createSupabaseAdminClient();
+    if (!db) return [];
+
+    const { data: cats, error } = await db
+      .from("camp_categories")
+      .select("id, slug, name, intro, card_media_id, banner_media_id, sort_order, seo_title, seo_description")
+      .eq("visible", true)
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true });
+    if (error || !cats || cats.length === 0) return [];
+
+    const mediaIds = cats.flatMap((c) => [c.card_media_id, c.banner_media_id].filter(Boolean) as string[]);
+    const [{ data: links }, mediaMap] = await Promise.all([
+      db
+        .from("camp_category_links")
+        .select("category_id, camps!inner(status, deleted_at)")
+        .in("category_id", cats.map((c) => c.id)),
+      fetchMediaMap(mediaIds)
+    ]);
+
+    const counts = new Map<string, number>();
+    for (const l of links ?? []) {
+      const camp = l.camps as unknown as { status: string; deleted_at: string | null } | null;
+      if (camp && camp.status === "published" && !camp.deleted_at) {
+        counts.set(l.category_id as string, (counts.get(l.category_id as string) ?? 0) + 1);
+      }
+    }
+
+    return cats.map((c) => ({
+      id: c.id as string,
+      slug: c.slug as string,
+      name: c.name as string,
+      intro: (c.intro as string) ?? "",
+      sortOrder: (c.sort_order as number) ?? 0,
+      cardImage: c.card_media_id ? (mediaMap.get(c.card_media_id as string) ?? null) : null,
+      bannerImage: c.banner_media_id ? (mediaMap.get(c.banner_media_id as string) ?? null) : null,
+      seoTitle: (c.seo_title as string) ?? "",
+      seoDescription: (c.seo_description as string) ?? "",
+      campCount: counts.get(c.id as string) ?? 0
+    }));
+  },
+  ["visible-camp-categories-v1"],
+  { tags: [CONTENT_TAGS.campCategories, CONTENT_TAGS.camps, CONTENT_TAGS.media], revalidate: 3600 }
+);
+
+export async function resolveCategorySlug(
+  requestedSlug: string
+): Promise<{ type: "found"; category: PublicCampCategory } | { type: "redirect"; toSlug: string } | { type: "not_found" }> {
+  const categories = await getVisibleCategories();
+  const direct = categories.find((c) => c.slug === requestedSlug);
+  if (direct) return { type: "found", category: direct };
+
+  const db = createSupabaseAdminClient();
+  if (!db) return { type: "not_found" };
+
+  const { data: edges } = await db
+    .from("slug_redirects")
+    .select("old_slug, new_slug")
+    .eq("entity_type", "category");
+
+  const target = resolveRedirectChain(
+    requestedSlug,
+    (edges ?? []).map((e) => ({ oldSlug: e.old_slug as string, newSlug: e.new_slug as string })),
+    new Set(categories.map((c) => c.slug))
+  );
+  return target ? { type: "redirect", toSlug: target } : { type: "not_found" };
+}
+
+export async function getCampsInCategory(categoryId: string): Promise<PublicCampSummary[]> {
+  const db = createSupabaseAdminClient();
+  if (!db) return [];
+
+  const [{ data: links }, allCats] = await Promise.all([
+    db
+      .from("camp_category_links")
+      .select("sort_order, camps!inner(id, slug, name, location, short_summary, duration, age_group, difficulty, price_paise, price_note, hero_media_id, canonical_category_id, status, deleted_at)")
+      .eq("category_id", categoryId)
+      .order("sort_order", { ascending: true }),
+    getVisibleCategories()
+  ]);
+
+  const catSlugById = new Map(allCats.map((c) => [c.id, c.slug]));
+  const currentCatSlug = catSlugById.get(categoryId) ?? "";
+  const camps = (links ?? [])
+    .map((l) => l.camps as unknown as Record<string, unknown> | null)
+    .filter((c): c is Record<string, unknown> => Boolean(c) && c?.status === "published" && !c?.deleted_at);
+
+  if (camps.length === 0) return [];
+  const mediaMap = await fetchMediaMap(camps.map((c) => c.hero_media_id as string).filter(Boolean));
+
+  return camps.map((c) => {
+    const canonId = c.canonical_category_id as string | null;
+    const canonSlug = (canonId && catSlugById.get(canonId)) || currentCatSlug;
+    return {
+      id: c.id as string,
+      slug: c.slug as string,
+      name: c.name as string,
+      location: (c.location as string) ?? "",
+      shortSummary: (c.short_summary as string) ?? "",
+      duration: (c.duration as string) ?? "",
+      ageGroup: (c.age_group as string) ?? "",
+      difficulty: (c.difficulty as string) ?? "",
+      pricePaise: c.price_paise === null || c.price_paise === undefined ? null : Number(c.price_paise),
+      priceNote: (c.price_note as string) ?? "",
+      heroImage: c.hero_media_id ? (mediaMap.get(c.hero_media_id as string) ?? null) : null,
+      canonicalCategorySlug: canonSlug
+    };
+  });
+}
+
+export async function resolvePublicCampPage(
+  categorySlug: string,
+  campSlug: string
+): Promise<
+  | { type: "found"; category: PublicCampCategory; camp: PublicCampDetail }
+  | { type: "redirect"; toPath: string }
+  | { type: "not_found" }
+> {
+  const db = createSupabaseAdminClient();
+  if (!db) return { type: "not_found" };
+
+  const categories = await getVisibleCategories();
+  const catBySlug = new Map(categories.map((c) => [c.slug, c]));
+  const catById = new Map(categories.map((c) => [c.id, c]));
+
+  // Resolve category (live slug always wins over redirect!)
+  let finalCatSlug = categorySlug;
+  let catRedirected = false;
+  if (!catBySlug.has(categorySlug)) {
+    const { data: catEdges } = await db
+      .from("slug_redirects")
+      .select("old_slug, new_slug")
+      .eq("entity_type", "category");
+    const targetCat = resolveRedirectChain(
+      categorySlug,
+      (catEdges ?? []).map((e) => ({ oldSlug: e.old_slug as string, newSlug: e.new_slug as string })),
+      new Set(catBySlug.keys())
+    );
+    if (!targetCat) return { type: "not_found" };
+    finalCatSlug = targetCat;
+    catRedirected = true;
+  }
+
+  // Fetch all published non-deleted camp slugs for live-first camp resolution
+  const { data: liveCampRows } = await db
+    .from("camps")
+    .select("id, slug")
+    .eq("status", "published")
+    .is("deleted_at", null);
+  const liveCampSlugs = new Set((liveCampRows ?? []).map((r) => r.slug as string));
+
+  let finalCampSlug = campSlug;
+  let campRedirected = false;
+  if (!liveCampSlugs.has(campSlug)) {
+    const { data: campEdges } = await db
+      .from("slug_redirects")
+      .select("old_slug, new_slug")
+      .eq("entity_type", "camp");
+    const targetCamp = resolveRedirectChain(
+      campSlug,
+      (campEdges ?? []).map((e) => ({ oldSlug: e.old_slug as string, newSlug: e.new_slug as string })),
+      liveCampSlugs
+    );
+    if (!targetCamp) return { type: "not_found" };
+    finalCampSlug = targetCamp;
+    campRedirected = true;
+  }
+
+  // If either or both slugs redirected, jump in one clean 308 redirect!
+  if (catRedirected || campRedirected) {
+    return { type: "redirect", toPath: `/camps/${finalCatSlug}/${finalCampSlug}` };
+  }
+
+  const category = catBySlug.get(finalCatSlug)!;
+  const { data: row } = await db
+    .from("camps")
+    .select("*")
+    .eq("slug", finalCampSlug)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!row) return { type: "not_found" };
+
+  // Fetch linked visible categories
+  const { data: linkRows } = await db
+    .from("camp_category_links")
+    .select("category_id")
+    .eq("camp_id", row.id);
+
+  const visibleLinked = (linkRows ?? [])
+    .map((l) => catById.get(l.category_id as string))
+    .filter((c): c is PublicCampCategory => Boolean(c));
+
+  // Verify this camp actually belongs to the requested category!
+  if (!visibleLinked.some((c) => c.id === category.id)) {
+    return { type: "not_found" };
+  }
+
+  const galleryIds = Array.isArray(row.gallery_media_ids) ? (row.gallery_media_ids as string[]) : [];
+  const mediaMap = await fetchMediaMap([
+    ...(row.hero_media_id ? [row.hero_media_id as string] : []),
+    ...galleryIds
+  ]);
+
+  const canonId = row.canonical_category_id as string | null;
+  const canonicalCat = (canonId && visibleLinked.find((c) => c.id === canonId)) || visibleLinked[0];
+
+  const camp: PublicCampDetail = {
+    id: row.id as string,
+    slug: row.slug as string,
+    name: row.name as string,
+    location: (row.location as string) ?? "",
+    shortSummary: (row.short_summary as string) ?? "",
+    overview: (row.overview as string) ?? "",
+    duration: (row.duration as string) ?? "",
+    dates: (row.dates as string) ?? "",
+    ageGroup: (row.age_group as string) ?? "",
+    difficulty: (row.difficulty as string) ?? "",
+    highlights: Array.isArray(row.highlights) ? (row.highlights as string[]) : [],
+    inclusions: Array.isArray(row.inclusions) ? (row.inclusions as string[]) : [],
+    exclusions: Array.isArray(row.exclusions) ? (row.exclusions as string[]) : [],
+    thingsToCarry: Array.isArray(row.things_to_carry) ? (row.things_to_carry as string[]) : [],
+    pricePaise: row.price_paise === null || row.price_paise === undefined ? null : Number(row.price_paise),
+    priceNote: (row.price_note as string) ?? "",
+    heroImage: row.hero_media_id ? (mediaMap.get(row.hero_media_id as string) ?? null) : null,
+    gallery: galleryIds.map((id) => mediaMap.get(id)).filter((m): m is ResolvedMedia => Boolean(m)),
+    hasPdf: Boolean(row.itinerary_pdf_path),
+    itineraryPdfName: (row.itinerary_pdf_name as string) || `${row.slug}-itinerary.pdf`,
+    categories: visibleLinked.map((c) => ({ id: c.id, slug: c.slug, name: c.name })),
+    canonicalCategoryId: canonicalCat?.id ?? null,
+    canonicalCategorySlug: canonicalCat?.slug ?? finalCatSlug,
+    seoTitle: (row.seo_title as string) ?? "",
+    seoDescription: (row.seo_description as string) ?? ""
+  };
+
+  return { type: "found", category, camp };
+}
+
+/** Canonical sitemap paths for visible categories & published camps (one URL per camp!). */
+export async function getCanonicalCampSitemapPaths(): Promise<string[]> {
+  const categories = await getVisibleCategories();
+  if (categories.length === 0) return [];
+  const db = createSupabaseAdminClient();
+  if (!db) return categories.map((c) => `/camps/${c.slug}`);
+
+  const catSlugById = new Map(categories.map((c) => [c.id, c.slug]));
+  const paths = categories.map((c) => `/camps/${c.slug}`);
+
+  const { data: camps } = await db
+    .from("camps")
+    .select("id, slug, canonical_category_id")
+    .eq("status", "published")
+    .is("deleted_at", null);
+
+  const { data: links } = await db
+    .from("camp_category_links")
+    .select("camp_id, category_id");
+
+  const visibleByCamp = new Map<string, string[]>();
+  for (const l of links ?? []) {
+    if (!catSlugById.has(l.category_id as string)) continue;
+    const arr = visibleByCamp.get(l.camp_id as string) ?? [];
+    arr.push(l.category_id as string);
+    visibleByCamp.set(l.camp_id as string, arr);
+  }
+
+  for (const c of camps ?? []) {
+    const linked = visibleByCamp.get(c.id as string) ?? [];
+    if (linked.length === 0) continue;
+    const canonId = c.canonical_category_id as string | null;
+    const chosenCatId = canonId && linked.includes(canonId) ? canonId : linked[0];
+    const catSlug = catSlugById.get(chosenCatId);
+    if (catSlug) paths.push(`/camps/${catSlug}/${c.slug as string}`);
+  }
+  return paths;
+}

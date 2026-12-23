@@ -7,25 +7,25 @@ export const adminCopy = {
   },
   login: {
     heading: "Admin sign-in",
-    subtitle: "Sign in with your authorised email and password to manage Leaders Eco Tours.",
-    emailLabel: "Email address",
-    passwordLabel: "Password",
-    submitButton: "Sign in",
-    loading: "Signing in…",
+    subtitle: "Sign in with your allowlisted Google (Gmail) account to manage Leaders Eco Tours.",
+    googleButton: "Continue with Google",
+    loading: "Redirecting to Google…",
     backHome: "Back to website",
     errors: {
       not_configured:
         "Supabase environment variables are not set yet. Follow docs/SUPABASE_SETUP.md to connect your project.",
       email_unverified:
-        "This email address has not been verified. Contact the owner for help.",
+        "This email address has not been verified by Google. Contact the owner for help.",
+      google_required:
+        "Please sign in using Google so your identity can be verified.",
       not_allowlisted:
-        "This email address is not on the admin allowlist. Ask the owner to add your email.",
+        "This Google account is not on the admin allowlist. Ask the owner to add your email.",
       inactive:
         "This admin account is currently disabled.",
       forbidden_role:
         "Your role does not have permission to view this section.",
       login_failed:
-        "Sign-in failed. Check your email and password, then try again."
+        "Google sign-in could not be completed. Please try again."
     }
   },
   media: {
@@ -79,8 +79,10 @@ export const adminCopy = {
   },
   nav: [
     { id: "dashboard", label: "Dashboard", href: "/admin/dashboard", stage: "Live", ownerOnly: false, note: "Visits, taps, enquiries, bookings, and revenue" },
+    { id: "camps", label: "Camps", href: "/admin/camps", stage: "Live", ownerOnly: false, note: "Create, edit, duplicate, upload PDF itineraries, assign categories, and publish camps" },
+    { id: "camp-categories", label: "Categories", href: "/admin/camp-categories", stage: "Live", ownerOnly: false, note: "Add, rename, reorder, hide, or delete camp categories and order camps inside each" },
+    { id: "camp-settings", label: "Camp labels", href: "/admin/camps/settings", stage: "Live", ownerOnly: false, note: "Edit nav label, home section heading, empty states, and detail page labels" },
     { id: "destinations", label: "Destinations", href: "/admin/destinations", stage: "Live", ownerOnly: false, note: "Create, edit, reorder, publish, and itineraries" },
-    { id: "programmes", label: "Programmes", href: "/admin/programmes", stage: "Live", ownerOnly: false, note: "Create, edit, reorder, and publish" },
     { id: "departures", label: "Departures", href: "/admin/departures", stage: "Live", ownerOnly: true, note: "Dates, prices, seats, and booking status" },
     { id: "pages", label: "Pages", href: "/admin/pages", stage: "Live", ownerOnly: false, note: "Block-based pages (draft, preview, publish)" },
     { id: "media", label: "Media", href: "/admin/media", stage: "Live", ownerOnly: false, note: "Upload, alt text, credits, and consent confirmation" },

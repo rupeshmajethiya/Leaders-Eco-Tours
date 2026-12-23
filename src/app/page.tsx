@@ -11,14 +11,15 @@ import {
 } from "@/lib/content";
 import { Hero } from "@/components/hero";
 import { DestinationTrail } from "@/components/destination-trail";
+import { CategoryCards } from "@/components/camps/category-cards";
 import {
   Introduction,
-  ProgrammesSection,
   WhySection,
   SafetySection,
   ParentSection
 } from "@/components/sections";
 import { ContactSection } from "@/components/contact-section";
+import { getCampUiSettings, getVisibleCategories } from "@/lib/camps/queries";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,9 @@ export default async function Home() {
     copy,
     programmes,
     safety,
-    enquiryCopy
+    enquiryCopy,
+    campSettings,
+    visibleCategories
   ] = await Promise.all([
     getSiteSettings(),
     getDestinations(),
@@ -41,14 +44,21 @@ export default async function Home() {
     getSections(),
     getProgrammes(),
     getSafety(),
-    getEnquiryCopy()
+    getEnquiryCopy(),
+    getCampUiSettings(),
+    getVisibleCategories()
   ]);
 
   return (
     <main id="main">
       <Hero site={site} image={heroImage} />
       <Introduction copy={copy} />
-      <ProgrammesSection copy={copy} programmes={programmes} />
+      <CategoryCards
+        categories={visibleCategories}
+        heading={campSettings.sectionHeading}
+        intro={campSettings.sectionIntro}
+        sectionId="camps"
+      />
       <DestinationTrail destinations={destinations} site={site} />
       <WhySection copy={copy} />
       <SafetySection copy={copy} safety={safety} />

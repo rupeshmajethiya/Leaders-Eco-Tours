@@ -881,3 +881,221 @@
   padding: 0.05rem 0.3rem;
   border-radius: 0.2rem;
 }
+
+
+/* Camp System Admin Controls */
+.admin-warning-box {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #fff6e5;
+  color: #744400;
+  border-left: 4px solid #c97f00;
+  border-radius: 0.3rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.camp-admin-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.camp-admin-search,
+.camp-admin-select {
+  min-height: 44px;
+  border: 1.5px solid #9ab0a4;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  background: white;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.camp-cat-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.65rem;
+}
+
+.camp-cat-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--color-mist);
+  border: 1px solid #cddad2;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.camp-cat-check-item input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--color-forest);
+}
+
+.camp-admin-img-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.camp-admin-img-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.camp-admin-img-preview {
+  width: 140px;
+  height: 105px;
+  border-radius: 0.4rem;
+  border: 1px solid #c9d8cf;
+  background: var(--color-mist);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  color: #546d61;
+  flex-shrink: 0;
+}
+
+.camp-admin-img-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camp-admin-img-controls {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.camp-admin-img-controls select {
+  width: 100%;
+  min-height: 44px;
+  border: 1.5px solid #9ab0a4;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  background: #fbfdfb;
+  font: inherit;
+}
+
+.camp-admin-inline-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-forest);
+}
+
+.camp-admin-inline-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+  accent-color: var(--color-teal);
+}
+
+.camp-admin-img-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.camp-file-btn {
+  cursor: pointer;
+}
+
+.camp-admin-gallery-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #e1eae4;
+}
+
+.camp-admin-gallery-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+.camp-admin-gallery-item {
+  border: 1px solid #d4dfd8;
+  border-radius: 0.4rem;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background: #fafcfb;
+}
+
+.camp-admin-gallery-item img,
+.camp-admin-img-miss {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.25rem;
+  background: var(--color-mist);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+.camp-admin-gallery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.camp-admin-pdf-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #e1eae4;
+}
+
+.camp-admin-pdf-current,
+.camp-admin-pdf-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #c9d8cf;
+  border-radius: 0.4rem;
+  background: var(--color-mist);
+}
+
+.camp-add-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.camp-add-link-row select {
+  flex: 1;
+  min-width: 200px;
+  min-height: 44px;
+  border: 1.5px solid #9ab0a4;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  background: #fbfdfb;
+  font: inherit;
+}

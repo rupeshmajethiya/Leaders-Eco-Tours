@@ -24,20 +24,32 @@ const EMOJI_GROUPS: Array<{ label: string; emojis: string[] }> = [
 export function FormattedTextarea({
   name,
   initialValue = "",
+  label,
+  value: controlledValue,
+  onChange,
   maxLength = 1000,
   rows = 4,
   placeholder
 }: {
-  name: string;
+  name?: string;
   initialValue?: string;
+  label?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   maxLength?: number;
   rows?: number;
   placeholder?: string;
 }) {
-  const [value, setValue] = useState(initialValue);
+  const [internalValue, setInternalValue] = useState(initialValue);
   const [showEmoji, setShowEmoji] = useState(false);
   const [preview, setPreview] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const value = controlledValue ?? internalValue;
+
+  const updateValue = (next: string) => {
+    setInternalValue(next);
+    onChange?.(next);
+  };
 
   const applyWrap = (marker: string, fallbackText: string) => {
     const el = ref.current;
@@ -48,7 +60,7 @@ export function FormattedTextarea({
     const inner = selected || fallbackText;
     const next = `${value.slice(0, start)}${marker}${inner}${marker}${value.slice(end)}`;
     if (next.length > maxLength) return;
-    setValue(next);
+    updateValue(next);
     setPreview(false);
     requestAnimationFrame(() => {
       el.focus();
@@ -63,7 +75,7 @@ export function FormattedTextarea({
     const end = el?.selectionEnd ?? value.length;
     const next = `${value.slice(0, start)}${emoji}${value.slice(end)}`;
     if (next.length > maxLength) return;
-    setValue(next);
+    updateValue(next);
     setPreview(false);
     setShowEmoji(false);
     requestAnimationFrame(() => {
@@ -83,6 +95,7 @@ export function FormattedTextarea({
 
   return (
     <div className="admin-fmt-wrap">
+      {label && <span className="admin-field-label">{label}</span>}
       <div className="admin-fmt-toolbar" role="toolbar" aria-label="Description formatting">
         <button
           type="button"
@@ -148,7 +161,7 @@ export function FormattedTextarea({
       </div>
 
       {/* Hidden input ensures form submission always receives value even when previewing */}
-      <input type="hidden" name={name} value={value} />
+      {name && <input type="hidden" name={name} value={value} />}
 
       {preview ? (
         <div className="admin-fmt-preview">
@@ -165,7 +178,7 @@ export function FormattedTextarea({
           maxLength={maxLength}
           value={value}
           placeholder={placeholder}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => updateValue(e.target.value)}
           onKeyDown={onKeyDown}
         />
       )}

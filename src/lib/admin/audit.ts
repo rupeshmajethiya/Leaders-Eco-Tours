@@ -5,6 +5,8 @@ export const CONTENT_TAGS = {
   settings: "site-settings",
   destinations: "destinations",
   programmes: "programmes",
+  camps: "camps",
+  campCategories: "camp-categories",
   media: "media",
   pages: "pages"
 } as const;
@@ -44,4 +46,26 @@ export function revalidatePublicContent(slug?: string) {
   revalidatePath("/admin/programmes");
   revalidatePath("/admin/media");
   if (slug) revalidatePath(`/destinations/${slug}`);
+}
+
+/**
+ * Immediately expires camp + category caches and revalidates affected routes
+ * so edits, publishes, price changes, and slug redirects go live without redeploying.
+ */
+export function revalidateCamps(paths: string[] = []) {
+  updateTag(CONTENT_TAGS.camps);
+  updateTag(CONTENT_TAGS.campCategories);
+  updateTag(CONTENT_TAGS.media);
+  updateTag(CONTENT_TAGS.settings);
+  revalidatePath("/", "layout");
+  revalidatePath("/camps");
+  revalidatePath("/camps/[categorySlug]", "page");
+  revalidatePath("/camps/[categorySlug]/[campSlug]", "page");
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/admin/camps");
+  revalidatePath("/admin/camp-categories");
+  revalidatePath("/admin/camps/settings");
+  for (const p of paths) {
+    if (p) revalidatePath(p);
+  }
 }

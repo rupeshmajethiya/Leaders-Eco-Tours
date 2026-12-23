@@ -36,7 +36,7 @@ export default async function AdminSettingsPage() {
     phone: (data?.phone as string) ?? fallbackSite.phone,
     phone_href: (data?.phone_href as string) ?? fallbackSite.phoneHref,
     whatsapp: (data?.whatsapp as string) ?? fallbackSite.whatsapp,
-    email: (data?.email as string) ?? "",
+    email: (data?.email as string) || fallbackSite.email,
     address: (data?.address as string) ?? "",
     social_instagram: socials.instagram ?? "",
     social_facebook: socials.facebook ?? "",

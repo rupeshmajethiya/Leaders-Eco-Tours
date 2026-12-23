@@ -6,6 +6,7 @@ export const RESERVED_PAGE_SLUGS = new Set([
   "api",
   "auth",
   "book",
+  "camps",
   "destinations",
   "privacy",
   "robots.txt",

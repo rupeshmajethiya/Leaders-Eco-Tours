@@ -34,9 +34,7 @@ export default async function AdminLoginPage({
         )}
 
         <AdminLoginForm
-          emailLabel={copy.login.emailLabel}
-          passwordLabel={copy.login.passwordLabel}
-          submitLabel={copy.login.submitButton}
+          googleLabel={copy.login.googleButton}
           loadingLabel={copy.login.loading}
           errorLabel={copy.login.errors.login_failed}
         />

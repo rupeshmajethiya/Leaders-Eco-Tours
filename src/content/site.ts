@@ -5,7 +5,7 @@ export const site = {
   phone: "+91 90498 04479",
   phoneHref: "tel:+919049804479",
   whatsapp: "https://wa.me/919049804479",
-  email: "",
+  email: "rupeshmajethiya@gmail.com",
   address: "",
   socialLinks: {
     instagram: "",
@@ -13,7 +13,7 @@ export const site = {
     youtube: ""
   },
   navigation: [
-    { label: "Programmes", href: "#programmes" },
+    { label: "Programs", href: "/camps" },
     { label: "Destinations", href: "/destinations" },
     { label: "Safety", href: "#safety" },
     { label: "Contact", href: "#contact" }

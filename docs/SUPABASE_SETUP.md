@@ -1,4 +1,4 @@
-# Supabase Auth setup (Stage 1)
+# Supabase & Google OAuth Setup
 
 Follow these steps once. **Never paste secret keys into chat or commit `.env.local`.**
 
@@ -9,38 +9,47 @@ Follow these steps once. **Never paste secret keys into chat or commit `.env.loc
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Publishable key (`sb_publishable_...`, replaces legacy `anon` key)
    - `SUPABASE_SERVICE_ROLE_KEY` = `service_role` / secret key *(server-only — never prefix with `NEXT_PUBLIC_`)*
-4. Set `INITIAL_OWNER_EMAIL` in `.env.local` to the verified email address that should have `owner` access to `/admin`.
+4. Set `INITIAL_OWNER_EMAIL` in `.env.local` to the Gmail / Google email address that should have `owner` access to `/admin`.
 
-## 2. Run the database migration & seed
-In **Supabase Dashboard → SQL Editor**:
-1. Open [20261222000000_initial_schema.sql](../supabase/migrations/20261222000000_initial_schema.sql), paste its entire contents into a new query, and click **Run**.
-   *(Alternatively, if using the Supabase CLI: `supabase db push`.)*
-2. Verify in **Table Editor** that every table shows the **RLS enabled** badge.
-3. From your terminal, run the idempotent seed script:
-   ```sh
-   node --env-file=.env.local --experimental-strip-types scripts/seed.ts
-   ```
-4. Confirm:
-   - `admin_users` contains your `owner` email with `active = true`.
-   - `destinations` has **7** rows (`manali` through `pawankhind`).
-   - `programmes` has **5** rows, `site_settings` has **1** row, `media` has **14** rows.
+## 2. Run database migrations & seed scripts
+In **Supabase Dashboard → SQL Editor**, run each migration file in order:
+1. [20261222000000_initial_schema.sql](../supabase/migrations/20261222000000_initial_schema.sql)
+2. [20261222010000_booking_functions.sql](../supabase/migrations/20261222010000_booking_functions.sql)
+3. [20261222020000_analytics_rollup.sql](../supabase/migrations/20261222020000_analytics_rollup.sql)
+4. [20261223000000_camps_system.sql](../supabase/migrations/20261223000000_camps_system.sql) *(creates `camp_categories`, `camps`, `camp_category_links`, `slug_redirects`, `camp-pdfs` bucket, `site_settings.camp_settings`, and hardens `current_verified_email()` to enforce Google sign-in)*
 
-## 3. Configure Supabase email/password authentication
-1. Open **Supabase Dashboard → Authentication → Sign In / Providers → Email**.
-2. Enable email/password sign-in and keep **Confirm email** enabled. Admin access requires a verified email address.
-3. Disable the Google provider if it was enabled; the website no longer uses Google OAuth.
-4. Open **Authentication → Users** and create the owner account using the exact email seeded in `admin_users`. Confirm the email in Supabase, set a strong, unique password, and store it in a password manager. Do not put it in `.env.local` or source control.
-5. To add another admin, first seed its address into `admin_users` with the intended role, then create/confirm its Supabase Auth user. Both the verified Auth email and active allowlist row are required.
+Verify in **Table Editor** that every table shows **RLS enabled**.
 
-## 4. Configure Supabase Auth URLs
-In **Supabase → Authentication → URL Configuration**:
-- **Site URL**: `https://leaders-eco-tours.vercel.app` (or your current production domain).
-- **Redirect URLs**: add `http://localhost:3000/` only if using local development. Password sign-in does not use an OAuth callback.
+From your terminal, run both idempotent seed scripts:
+```sh
+node --env-file=.env.local --experimental-strip-types scripts/seed.ts
+node --env-file=.env.local --experimental-strip-types scripts/seed-camps.ts
+```
+Confirm:
+- `admin_users` contains your `owner` email with `active = true`.
+- `camp_categories` has **4** visible categories (`junior-camps`, `senior-camps`, `trekking-camps`, `special-camps`).
+- `camps` has **3** clearly marked **DRAFT** placeholder camps (never live on the public site unless published), including one linked to both **Senior Camps** and **Trekking Camps**.
 
-## 5. Verify manually
-1. Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
-2. Start locally (`npm run dev`), visit `/admin`: you should redirect to `/admin/login`.
-3. Sign in with a password account whose email is unverified: Supabase should reject sign-in.
-4. Sign in with a verified but **unlisted** email: the account should be signed out and shown the "not authorised" message.
-5. Sign in with the verified, active, allowlisted `owner` account: you should see the admin shell with your email, `owner` badge, and navigation.
-6. In Supabase Table Editor / SQL Editor (using the publishable key or logged out), verify reads on `enquiries`, `bookings`, `participants`, `payments`, `audit_log`, `admin_users`, and `webhook_events` return zero rows / permission denied.
+## 3. Configure Google Cloud OAuth & Supabase Auth
+Admin sign-in requires **Google (Gmail) OAuth** + a verified email + an active row in `public.admin_users`. This is enforced both on the server (`evaluateAdminAccess`) and in Postgres RLS (`current_verified_email()` checks `auth.identities.provider = 'google'`).
+
+1. In **Google Cloud Console → APIs & Services → OAuth consent screen**:
+   - Configure the consent screen (app name, support email, developer contact email).
+   - Add test users (or publish the app) so your admin Gmail accounts can sign in.
+2. In **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
+   - Application type: **Web application**.
+   - **Authorised redirect URI**: `https://<YOUR-SUPABASE-PROJECT-REF>.supabase.co/auth/v1/callback`
+   - Copy the **Client ID** and **Client Secret**.
+3. In **Supabase Dashboard → Authentication → Sign In / Providers → Google**:
+   - Enable Google, paste the **Client ID** and **Client Secret**, and save.
+4. In **Supabase Dashboard → Authentication → URL Configuration**:
+   - **Site URL**: your live production URL (e.g. `https://leaders-eco-tours.vercel.app`).
+   - **Redirect URLs**: add:
+     - `http://localhost:3000/auth/callback`
+     - `https://<your-production-domain>/auth/callback`
+
+## 4. Verify allowlist protection manually
+1. Visit `/admin` logged out → redirects to `/admin/login`.
+2. Sign in with a Google account that is **NOT** in `admin_users` → refused with the "not on the admin allowlist" message.
+3. Sign in with an allowlisted Gmail account → opens `/admin` with **Camps**, **Categories**, and **Camp labels**.
+4. In Supabase Table Editor / SQL Editor (logged out / publishable key), verify `camp-pdfs` bucket is private and draft camps return zero rows publicly.

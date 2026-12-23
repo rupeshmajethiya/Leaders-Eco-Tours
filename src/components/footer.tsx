@@ -64,7 +64,19 @@ export function Footer({
         </nav>
         <div className="footer-contact">
           <a href={site.phoneHref}>{site.phone}</a>
-          <a href={site.whatsapp}>{site.whatsappLabel}</a>
+          <a
+            href={site.whatsapp}
+            target="_blank"
+            rel="noreferrer"
+            className="footer-social-link footer-whatsapp-link"
+            aria-label="Chat with us on WhatsApp"
+            title="WhatsApp"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.8a8.5 8.5 0 1 1 16.1-4Z" />
+              <path d="M8.2 7.7c.2-.5.5-.5.8-.5h.4c.2 0 .4.1.5.4l.8 1.9c.1.3 0 .5-.2.7l-.6.7c-.1.2-.1.3 0 .5.5 1 1.3 1.8 2.3 2.3.2.1.4.1.5-.1l.7-.8c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .8-.5 1.6-1.2 2-0.5.3-1.2.4-2 .2-1.1-.2-2.5-.9-3.8-2.1-1.1-1-1.9-2.2-2.2-3.3-.3-1.1-.1-2 .1-2.6Z" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
           {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
           {socialLinks.length > 0 && (
             <div className="footer-socials" aria-label="Social media">

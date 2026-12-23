@@ -16,6 +16,7 @@ import { imageCredits, imageCreditsCopy } from "@/content/credits";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { CONTENT_TAGS } from "@/lib/admin/audit";
+import { mergeCampSettings } from "@/lib/camps/defaults";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -42,6 +43,7 @@ type DbSettingsRow = {
   address: string;
   social_links: Record<string, string> | null;
   safety_points: SafetyItem[] | null;
+  camp_settings: unknown;
 };
 
 type DbProgrammeRow = {
@@ -109,7 +111,7 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error || !data) return null;
@@ -249,6 +251,7 @@ export async function getSiteSettings() {
   const row = await fetchSettingsRow();
   if (!row) return staticSite;
   const socials = row.social_links ?? {};
+  const campSettings = mergeCampSettings(row.camp_settings);
   return {
     ...staticSite,
     name: row.name || staticSite.name,
@@ -257,8 +260,11 @@ export async function getSiteSettings() {
     phone: row.phone || staticSite.phone,
     phoneHref: row.phone_href || staticSite.phoneHref,
     whatsapp: row.whatsapp || staticSite.whatsapp,
-    email: row.email ?? staticSite.email,
+    email: row.email || staticSite.email,
     address: row.address ?? staticSite.address,
+    navigation: staticSite.navigation.map((item) =>
+      item.href === "/camps" ? { ...item, label: campSettings.navLabel } : item
+    ),
     socialLinks: {
       instagram: socials.instagram ?? "",
       facebook: socials.facebook ?? "",

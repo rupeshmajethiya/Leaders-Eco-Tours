@@ -43,11 +43,17 @@ export async function AdminShell({
             <Link href="/admin/dashboard" className={active === "dashboard" ? "is-active" : undefined}>
               Dashboard
             </Link>
+            <Link href="/admin/camps" className={active === "camps" ? "is-active" : undefined}>
+              Camps
+            </Link>
+            <Link href="/admin/camp-categories" className={active === "camp-categories" ? "is-active" : undefined}>
+              Categories
+            </Link>
+            <Link href="/admin/camps/settings" className={active === "camp-settings" ? "is-active" : undefined}>
+              Camp labels
+            </Link>
             <Link href="/admin/destinations" className={active === "destinations" ? "is-active" : undefined}>
               Destinations
-            </Link>
-            <Link href="/admin/programmes" className={active === "programmes" ? "is-active" : undefined}>
-              Programmes
             </Link>
             <Link href="/admin/pages" className={active === "pages" ? "is-active" : undefined}>
               Pages

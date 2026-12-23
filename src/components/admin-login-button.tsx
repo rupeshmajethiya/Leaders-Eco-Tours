@@ -1,86 +1,58 @@
 "use client";
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export function AdminLoginForm({
-  emailLabel,
-  passwordLabel,
-  submitLabel,
+  googleLabel,
   loadingLabel,
   errorLabel
 }: {
-  emailLabel: string;
-  passwordLabel: string;
-  submitLabel: string;
+  googleLabel: string;
   loadingLabel: string;
   errorLabel: string;
 }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleGoogleSignIn() {
     setLoading(true);
     setError("");
     try {
-      const formData = new FormData(event.currentTarget);
-      const email = String(formData.get("email") ?? "").trim();
-      const password = String(formData.get("password") ?? "");
       const supabase = createSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password
+      const redirectTo = `${window.location.origin}/auth/callback?next=/admin`;
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" }
+        }
       });
-      if (signInError) {
+      if (oauthError) {
         setError(errorLabel);
         setLoading(false);
-        return;
       }
-
-      router.replace("/admin");
-      router.refresh();
     } catch (signInError) {
-      console.error("Admin password sign-in failed.", signInError);
+      console.error("Google sign-in failed.", signInError);
       setError(errorLabel);
       setLoading(false);
     }
   }
 
   return (
-    <form className="admin-login-form" onSubmit={handleSubmit}>
-      <label>
-        {emailLabel}
-        <input
-          type="email"
-          name="email"
-          autoComplete="username"
-          autoCapitalize="none"
-          required
-        />
-      </label>
-      <label>
-        {passwordLabel}
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-        />
-      </label>
+    <div className="admin-login-form">
       {error && (
         <p className="admin-error" role="alert">
           {error}
         </p>
       )}
       <button
-        type="submit"
+        type="button"
         className="button admin-login-submit"
+        onClick={handleGoogleSignIn}
         disabled={loading}
       >
-        {loading ? loadingLabel : submitLabel}
+        {loading ? loadingLabel : googleLabel}
       </button>
-    </form>
+    </div>
   );
 }
