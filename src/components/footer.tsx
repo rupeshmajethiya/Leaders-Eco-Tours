@@ -15,17 +15,6 @@ export function Footer({
 }) {
   const socialLinks = [
     {
-      label: "Instagram",
-      href: site.socialLinks.instagram,
-      icon: (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <circle cx="12" cy="12" r="4" />
-          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-        </svg>
-      )
-    },
-    {
       label: "Facebook",
       href: site.socialLinks.facebook,
       icon: (
@@ -79,6 +68,22 @@ export function Footer({
                 <path d="M8.2 7.7c.2-.5.5-.5.8-.5h.4c.2 0 .4.1.5.4l.8 1.9c.1.3 0 .5-.2.7l-.6.7c-.1.2-.1.3 0 .5.5 1 1.3 1.8 2.3 2.3.2.1.4.1.5-.1l.7-.8c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .8-.5 1.6-1.2 2-.5.3-1.2.4-2 .2-1.1-.2-2.5-.9-3.8-2.1-1.1-1-1.9-2.2-2.2-3.3-.3-1.1-.1-2 .1-2.6Z" fill="currentColor" stroke="none" />
               </svg>
             </a>
+            {site.socialLinks.instagram && (
+              <a
+                href={site.socialLinks.instagram}
+                target="_blank"
+                rel="noreferrer"
+                className="footer-social-link footer-instagram-link"
+                aria-label="Visit our Instagram"
+                title="Instagram"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+            )}
             {socialLinks.map((link) => (
               <a
                 key={link.label}
