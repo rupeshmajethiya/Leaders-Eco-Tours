@@ -9,27 +9,19 @@ export type AdminUserRow = {
 export type AuthUserLike = {
   email?: string | null;
   email_confirmed_at?: string | null;
-  identities?: Array<{ provider?: string }> | null;
 } | null;
 
 export type AdminAccessResult =
   | { allowed: true; email: string; role: AdminRole }
   | {
       allowed: false;
-      reason:
-        | "signed_out"
-        | "email_unverified"
-        | "google_required"
-        | "not_allowlisted"
-        | "inactive"
-        | "forbidden_role";
+      reason: "signed_out" | "email_unverified" | "not_allowlisted" | "inactive" | "forbidden_role";
     };
 
 /**
  * Pure allowlist and role evaluator (shared by server guard and unit tests).
  * Always denies by default unless user is signed in with a verified email
- * (and Google identity when identities are supplied) present and active in
- * admin_users with sufficient role.
+ * present and active in admin_users with sufficient role.
  */
 export function evaluateAdminAccess(
   user: AuthUserLike,
@@ -41,12 +33,6 @@ export function evaluateAdminAccess(
   }
   if (!user.email_confirmed_at) {
     return { allowed: false, reason: "email_unverified" };
-  }
-  if (
-    Array.isArray(user.identities) &&
-    !user.identities.some((identity) => identity.provider === "google")
-  ) {
-    return { allowed: false, reason: "google_required" };
   }
   const email = user.email.trim().toLowerCase();
   if (!allowlistRow || allowlistRow.email.trim().toLowerCase() !== email) {

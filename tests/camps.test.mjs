@@ -108,27 +108,27 @@ test("camp & category schemas validate many-to-many UUIDs and slugs", () => {
   );
 });
 
-test("Google identity is enforced by evaluateAdminAccess when identities are present", () => {
+test("verified email and allowlist are enforced for email/password admin access", () => {
   const row = { email: "admin@example.org", role: "owner", active: true };
   assert.deepEqual(
     evaluateAdminAccess(
-      {
-        email: "admin@example.org",
-        email_confirmed_at: "2026-01-01T00:00:00Z",
-        identities: [{ provider: "email" }]
-      },
+      { email: "admin@example.org", email_confirmed_at: null },
       row,
       "editor"
     ),
-    { allowed: false, reason: "google_required" }
+    { allowed: false, reason: "email_unverified" }
   );
   assert.deepEqual(
     evaluateAdminAccess(
-      {
-        email: "admin@example.org",
-        email_confirmed_at: "2026-01-01T00:00:00Z",
-        identities: [{ provider: "google" }]
-      },
+      { email: "stranger@example.org", email_confirmed_at: "2026-01-01T00:00:00Z" },
+      row,
+      "editor"
+    ),
+    { allowed: false, reason: "not_allowlisted" }
+  );
+  assert.deepEqual(
+    evaluateAdminAccess(
+      { email: "admin@example.org", email_confirmed_at: "2026-01-01T00:00:00Z" },
       row,
       "editor"
     ),
@@ -136,7 +136,7 @@ test("Google identity is enforced by evaluateAdminAccess when identities are pre
   );
 });
 
-test("camps migration enables RLS, enforces Google provider, protects PDFs, and leaves departures untouched", () => {
+test("camps migration enables RLS, checks verified email, protects PDFs, and leaves departures untouched", () => {
   const sql = fs.readFileSync(
     new URL("../supabase/migrations/20261223000000_camps_system.sql", import.meta.url),
     "utf8"
@@ -147,7 +147,8 @@ test("camps migration enables RLS, enforces Google provider, protects PDFs, and 
       `RLS missing on ${table}`
     );
   }
-  assert.ok(sql.includes("i.provider = 'google'"), "current_verified_email must check google provider");
+  assert.ok(sql.includes("u.email_confirmed_at is not null"), "current_verified_email must check confirmed email");
+  assert.equal(sql.includes("i.provider = 'google'"), false, "email/password admins must not be blocked by Google-only check");
   assert.ok(sql.includes("10485760"), "camp-pdfs bucket must enforce 10 MB limit");
   assert.ok(sql.includes("array['application/pdf']"), "camp-pdfs bucket must allow PDF only");
   assert.equal(/alter table public\.departures/i.test(sql), false, "departures table must not be modified");

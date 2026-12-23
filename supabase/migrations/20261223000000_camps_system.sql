@@ -2,8 +2,8 @@
 -- Does NOT modify public.departures or delete public.programmes.
 
 -- ---------------------------------------------------------------------------
--- 1. Harden current_verified_email(): enforce Google identity + verified email
---    directly from auth.users (never trusts arbitrary JWT claim spoofing).
+-- 1. Harden current_verified_email(): enforce verified email directly from
+--    auth.users (supports Email/Password now and Google OAuth later).
 -- ---------------------------------------------------------------------------
 create or replace function public.current_verified_email()
 returns text
@@ -17,12 +17,6 @@ as $$
   where u.id = auth.uid()
     and u.email is not null
     and u.email_confirmed_at is not null
-    and exists (
-      select 1
-      from auth.identities i
-      where i.user_id = u.id
-        and i.provider = 'google'
-    )
   limit 1;
 $$;
 

@@ -7,25 +7,25 @@ export const adminCopy = {
   },
   login: {
     heading: "Admin sign-in",
-    subtitle: "Sign in with your allowlisted Google (Gmail) account to manage Leaders Eco Tours.",
-    googleButton: "Continue with Google",
-    loading: "Redirecting to Google…",
+    subtitle: "Sign in with your authorised email and password to manage Leaders Eco Tours.",
+    emailLabel: "Email address",
+    passwordLabel: "Password",
+    submitButton: "Sign in",
+    loading: "Signing in…",
     backHome: "Back to website",
     errors: {
       not_configured:
         "Supabase environment variables are not set yet. Follow docs/SUPABASE_SETUP.md to connect your project.",
       email_unverified:
-        "This email address has not been verified by Google. Contact the owner for help.",
-      google_required:
-        "Please sign in using Google so your identity can be verified.",
+        "This email address has not been verified. Confirm it in Supabase Authentication → Users.",
       not_allowlisted:
-        "This Google account is not on the admin allowlist. Ask the owner to add your email.",
+        "This email address is not on the admin allowlist. Ask the owner to add your email.",
       inactive:
         "This admin account is currently disabled.",
       forbidden_role:
         "Your role does not have permission to view this section.",
       login_failed:
-        "Google sign-in could not be completed. Please try again."
+        "Sign-in failed. Check your email and password, then try again."
     }
   },
   media: {

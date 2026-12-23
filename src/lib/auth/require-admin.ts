@@ -34,11 +34,7 @@ export async function checkAdminSession(
     .maybeSingle<AdminUserRow>();
 
   return evaluateAdminAccess(
-    {
-      email: user.email,
-      email_confirmed_at: user.email_confirmed_at ?? null,
-      identities: user.identities ?? []
-    },
+    { email: user.email, email_confirmed_at: user.email_confirmed_at ?? null },
     row ?? null,
     requiredRole
   );
