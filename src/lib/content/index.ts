@@ -104,21 +104,17 @@ async function fetchPublishedMediaMap(): Promise<Map<string, DbMediaRow & { url:
   return map;
 }
 
-const getCachedSettingsRow = unstable_cache(
-  async (): Promise<DbSettingsRow | null> => {
-    const db = createSupabaseAdminClient();
-    if (!db) return null;
-    const { data, error } = await db
-      .from("site_settings")
-      .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points")
-      .eq("id", 1)
-      .maybeSingle<DbSettingsRow>();
-    if (error || !data) return null;
-    return data;
-  },
-  ["site-settings-v1"],
-  { tags: [CONTENT_TAGS.settings], revalidate: 3600 }
-);
+async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
+  const db = createSupabaseAdminClient();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("site_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points")
+    .eq("id", 1)
+    .maybeSingle<DbSettingsRow>();
+  if (error || !data) return null;
+  return data;
+}
 
 async function fetchPublishedProgrammes(): Promise<(Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } })[] | null> {
   const db = createSupabaseAdminClient();
@@ -250,7 +246,7 @@ const getCachedCredits = unstable_cache(
 );
 
 export async function getSiteSettings() {
-  const row = await getCachedSettingsRow();
+  const row = await fetchSettingsRow();
   if (!row) return staticSite;
   const socials = row.social_links ?? {};
   return {
@@ -305,7 +301,7 @@ export async function getDestinationBySlug(slug: string) {
 }
 
 export async function getSafety(): Promise<SafetyItem[]> {
-  const row = await getCachedSettingsRow();
+  const row = await fetchSettingsRow();
   if (row && Array.isArray(row.safety_points) && row.safety_points.length > 0) {
     return row.safety_points
       .filter((item) => item.published !== false)

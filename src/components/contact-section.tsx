@@ -88,6 +88,34 @@ export function ContactSection({
               {site.address && <p>{site.address}</p>}
             </div>
           )}
+          {(site.socialLinks.instagram || site.socialLinks.facebook || site.socialLinks.youtube) && (
+            <div className="contact-socials" aria-label="Social media">
+              {site.socialLinks.instagram && (
+                <a href={site.socialLinks.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" title="Instagram">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                </a>
+              )}
+              {site.socialLinks.facebook && (
+                <a href={site.socialLinks.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" title="Facebook">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14.2 8.2V6.7c0-.8.5-1 1-1h2.5V2h-3.4C10.8 2 9.2 4.1 9.2 6.5v1.7H6.5v4h2.7V22h4.7v-9.8h3.2l.5-4h-3.4Z" />
+                  </svg>
+                </a>
+              )}
+              {site.socialLinks.youtube && (
+                <a href={site.socialLinks.youtube} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="4" />
+                    <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="contact-form-panel">

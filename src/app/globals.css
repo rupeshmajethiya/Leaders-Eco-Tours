@@ -1671,6 +1671,48 @@ h3 {
   flex-wrap: wrap;
 }
 
+.footer-socials,
+.contact-socials {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.footer-social-link,
+.contact-socials a {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  text-decoration: none;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.footer-social-link {
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.footer-social-link:hover,
+.contact-socials a:hover {
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.footer-social-link svg,
+.contact-socials svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .credits-panel {
   flex-basis: 100%;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
@@ -3377,6 +3419,20 @@ h3 {
 .contact-extra a {
   color: white;
   text-decoration: underline;
+}
+
+.contact-socials {
+  margin-top: 1.25rem;
+}
+
+.contact-socials a {
+  color: white;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.contact-socials a:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* Extra programmes added via /admin beyond the first 5 editorial slots */

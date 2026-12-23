@@ -13,6 +13,39 @@ export function Footer({
     items: ImageCredit[];
   };
 }) {
+  const socialLinks = [
+    {
+      label: "Instagram",
+      href: site.socialLinks.instagram,
+      icon: (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      )
+    },
+    {
+      label: "Facebook",
+      href: site.socialLinks.facebook,
+      icon: (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.2 8.2V6.7c0-.8.5-1 1-1h2.5V2h-3.4C10.8 2 9.2 4.1 9.2 6.5v1.7H6.5v4h2.7V22h4.7v-9.8h3.2l.5-4h-3.4Z" />
+        </svg>
+      )
+    },
+    {
+      label: "YouTube",
+      href: site.socialLinks.youtube,
+      icon: (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="4" />
+          <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+        </svg>
+      )
+    }
+  ].filter((link) => Boolean(link.href));
+
   return (
     <footer className="site-footer">
       <div className="container footer-inner">
@@ -33,14 +66,22 @@ export function Footer({
           <a href={site.phoneHref}>{site.phone}</a>
           <a href={site.whatsapp}>{site.whatsappLabel}</a>
           {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
-          {site.socialLinks.instagram && (
-            <a href={site.socialLinks.instagram} target="_blank" rel="noreferrer">Instagram</a>
-          )}
-          {site.socialLinks.facebook && (
-            <a href={site.socialLinks.facebook} target="_blank" rel="noreferrer">Facebook</a>
-          )}
-          {site.socialLinks.youtube && (
-            <a href={site.socialLinks.youtube} target="_blank" rel="noreferrer">YouTube</a>
+          {socialLinks.length > 0 && (
+            <div className="footer-socials" aria-label="Social media">
+              {socialLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="footer-social-link"
+                  aria-label={`Visit our ${link.label}`}
+                  title={link.label}
+                >
+                  {link.icon}
+                </a>
+              ))}
+            </div>
           )}
           <Link href="/privacy">{site.privacy}</Link>
         </div>

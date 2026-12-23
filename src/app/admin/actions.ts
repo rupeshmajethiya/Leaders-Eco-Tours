@@ -412,7 +412,8 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
     published: true
   }));
 
-  const { error } = await supabase.from("site_settings").upsert(
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { error } = await writeDb.from("site_settings").upsert(
     {
       id: 1,
       name: s.name,
@@ -445,6 +446,7 @@ export async function saveSettingsSectionAction(
   payload: unknown
 ): Promise<ActionState> {
   const { session, supabase } = await getAuthedDb("owner");
+  const writeDb = createSupabaseAdminClient() ?? supabase;
 
   // Load current row so saving one section never wipes the other sections
   const { data: current } = await supabase
@@ -503,7 +505,7 @@ export async function saveSettingsSectionAction(
     }));
   }
 
-  const { error } = await supabase.from("site_settings").upsert(base, { onConflict: "id" });
+  const { error } = await writeDb.from("site_settings").upsert(base, { onConflict: "id" });
   if (error) return { ok: false, message: `Save failed: ${error.message}` };
 
   await logAudit({

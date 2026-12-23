@@ -8,6 +8,8 @@ import { MobileActions } from "@/components/mobile-actions";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 const display = Anek_Latin({ subsets: ["latin"], weight: "variable", axes: ["wdth"], variable: "--font-display", display: "swap" });
 const body = Mukta({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-body", display: "swap" });
 
