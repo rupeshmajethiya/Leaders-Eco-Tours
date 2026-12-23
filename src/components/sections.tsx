@@ -1,4 +1,5 @@
 import { Photo } from "@/components/photo";
+import { FormattedText } from "@/components/formatted-text";
 import type { getSections, getProgrammes, getSafety } from "@/lib/content";
 
 type Sections = Awaited<ReturnType<typeof getSections>>;
@@ -101,7 +102,7 @@ export function ProgrammesSection({
   copy: Sections;
   programmes: Programmes;
 }) {
-  const [featured, second, third, fourth, fifth] = programmes;
+  const [featured, second, third, fourth, fifth, ...extras] = programmes;
   return (
     <section id="programmes" className="programmes-section section-space">
       <div className="container">
@@ -125,7 +126,7 @@ export function ProgrammesSection({
               <div className="prog-copy">
                 <span className="prog-num" aria-hidden="true">01</span>
                 <h3>{featured.name}</h3>
-                <p>{featured.description}</p>
+                <p><FormattedText text={featured.description} /></p>
               </div>
             </article>
           )}
@@ -145,7 +146,7 @@ export function ProgrammesSection({
                 <div className="prog-copy">
                   <span className="prog-num" aria-hidden="true">02</span>
                   <h3>{second.name}</h3>
-                  <p>{second.description}</p>
+                  <p><FormattedText text={second.description} /></p>
                 </div>
               </article>
             )}
@@ -162,7 +163,7 @@ export function ProgrammesSection({
                 <div className="prog-copy">
                   <span className="prog-num" aria-hidden="true">03</span>
                   <h3>{third.name}</h3>
-                  <p>{third.description}</p>
+                  <p><FormattedText text={third.description} /></p>
                 </div>
               </article>
             )}
@@ -183,7 +184,7 @@ export function ProgrammesSection({
                 <div className="prog-copy">
                   <span className="prog-num" aria-hidden="true">04</span>
                   <h3>{fourth.name}</h3>
-                  <p>{fourth.description}</p>
+                  <p><FormattedText text={fourth.description} /></p>
                 </div>
               </article>
             )}
@@ -200,11 +201,35 @@ export function ProgrammesSection({
                 <div className="prog-copy">
                   <span className="prog-num" aria-hidden="true">05</span>
                   <h3>{fifth.name}</h3>
-                  <p>{fifth.description}</p>
+                  <p><FormattedText text={fifth.description} /></p>
                 </div>
               </article>
             )}
           </div>
+          {/* Additional programmes created via /admin */}
+          {extras.length > 0 && (
+            <div className="prog-extras-grid">
+              {extras.map((item, idx) => (
+                <article key={item.id} className="prog-card">
+                  <div className="prog-media">
+                    <Photo
+                      image={item.image}
+                      variant={idx + 5}
+                      sizes="(max-width: 850px) 92vw, 44vw"
+                      className="prog-frame-wide"
+                    />
+                  </div>
+                  <div className="prog-copy">
+                    <span className="prog-num" aria-hidden="true">
+                      {String(idx + 6).padStart(2, "0")}
+                    </span>
+                    <h3>{item.name}</h3>
+                    <p><FormattedText text={item.description} /></p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="audience-band">

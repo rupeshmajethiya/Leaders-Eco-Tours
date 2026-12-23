@@ -751,3 +751,133 @@
   background: #dff0e7;
   color: var(--color-forest);
 }
+
+/* Rich description formatting toolbar (Bold + Emoji picker + Preview) */
+.admin-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.admin-field-label {
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: var(--color-forest);
+}
+.admin-fmt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.admin-fmt-toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  background: var(--color-mist);
+  border: 1.5px solid #9ab0a4;
+  border-bottom: none;
+  border-radius: 0.35rem 0.35rem 0 0;
+  margin-bottom: -0.45rem;
+}
+.admin-fmt-wrap textarea,
+.admin-fmt-preview {
+  border-radius: 0 0 0.35rem 0.35rem;
+}
+.admin-fmt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.3rem;
+  border: 1px solid #bfd0c6;
+  background: white;
+  color: var(--color-forest);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.admin-fmt-btn:hover,
+.admin-fmt-btn.is-open {
+  border-color: var(--color-forest);
+  background: #e9f2ed;
+}
+.admin-fmt-bold {
+  font-size: 1rem;
+  padding-inline: 0.85rem;
+}
+.admin-fmt-count {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: #4b6559;
+  font-weight: 600;
+}
+.admin-emoji-anchor {
+  position: relative;
+}
+.admin-emoji-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: min(320px, 82vw);
+  max-height: 280px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #b5c7bd;
+  border-radius: 0.45rem;
+  box-shadow: 0 12px 32px rgba(19, 51, 39, 0.16);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.admin-emoji-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.admin-emoji-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-teal);
+}
+.admin-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.25rem;
+}
+.admin-emoji-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  background: transparent;
+  font-size: 1.25rem;
+}
+.admin-emoji-item:hover {
+  background: var(--color-mist);
+  border-color: #c5d6cc;
+}
+.admin-fmt-preview {
+  min-height: 112px;
+  padding: 0.75rem 0.85rem;
+  border: 1.5px solid #9ab0a4;
+  background: #fbfdfb;
+  color: var(--color-ink);
+  line-height: 1.6;
+}
+.admin-fmt-hint {
+  font-size: 0.84rem;
+  color: #466155;
+}
+.admin-fmt-hint code {
+  background: var(--color-mist);
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.2rem;
+}

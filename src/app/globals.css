@@ -3378,3 +3378,15 @@ h3 {
   color: white;
   text-decoration: underline;
 }
+
+/* Extra programmes added via /admin beyond the first 5 editorial slots */
+.prog-extras-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+}
+@media (max-width: 850px) {
+  .prog-extras-grid {
+    grid-template-columns: 1fr;
+  }
+}

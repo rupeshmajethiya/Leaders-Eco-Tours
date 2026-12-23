@@ -7,6 +7,7 @@ import {
   type ActionState
 } from "@/app/admin/actions";
 import type { MediaOption } from "./destination-editor";
+import { FormattedTextarea } from "./formatted-textarea";
 
 export type ProgRow = {
   id: string;
@@ -75,16 +76,21 @@ export function ProgrammesManager({
         >
           <div className="admin-panel-head">
             <h2>{active.id ? `Edit ${active.name}` : "New programme"}</h2>
-            <button
-              type="button"
-              className="admin-mini-btn"
-              onClick={() => {
-                setEditing(null);
-                setShowNew(false);
-              }}
-            >
-              Close
-            </button>
+            <div className="admin-toolbar-actions">
+              <button type="submit" className="admin-mini-btn is-primary" disabled={pending}>
+                {pending ? "Saving…" : "Save programme"}
+              </button>
+              <button
+                type="button"
+                className="admin-mini-btn"
+                onClick={() => {
+                  setEditing(null);
+                  setShowNew(false);
+                }}
+              >
+                Close
+              </button>
+            </div>
           </div>
           {active.id && <input type="hidden" name="id" value={active.id} />}
           <div className="admin-form-grid">
@@ -127,10 +133,17 @@ export function ProgrammesManager({
                 ))}
               </select>
             </label>
-            <label className="admin-full">
-              Description
-              <textarea name="description" rows={3} defaultValue={active.description} maxLength={1000} />
-            </label>
+            <div className="admin-full admin-field-block">
+              <span className="admin-field-label">Description</span>
+              <FormattedTextarea
+                key={active.id || "new-desc"}
+                name="description"
+                initialValue={active.description}
+                rows={4}
+                maxLength={1000}
+                placeholder="Write a clear description. Highlight key words in bold and add emojis."
+              />
+            </div>
           </div>
           {state.message && (
             <p className={state.ok ? "admin-success" : "admin-error"} role="status">
