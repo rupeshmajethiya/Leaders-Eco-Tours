@@ -15,6 +15,8 @@ import {
 import { Terrain } from "@/components/terrain";
 import { ContactSection } from "@/components/contact-section";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{ slug: string }>;
 };

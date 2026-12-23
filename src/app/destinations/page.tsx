@@ -13,6 +13,8 @@ import { DestinationsCarousel } from "@/components/destinations-carousel";
 import { Terrain } from "@/components/terrain";
 import { ContactSection } from "@/components/contact-section";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteSettings();
   return {

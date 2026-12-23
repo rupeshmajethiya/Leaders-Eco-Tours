@@ -253,7 +253,8 @@ export async function saveProgrammeAction(
   }
   const p = parsed.data;
   const id = p.id ?? p.slug;
-  const { error } = await supabase.from("programmes").upsert(
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { error } = await writeDb.from("programmes").upsert(
     {
       id,
       slug: p.slug,

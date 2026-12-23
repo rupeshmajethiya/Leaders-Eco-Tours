@@ -120,38 +120,34 @@ const getCachedSettingsRow = unstable_cache(
   { tags: [CONTENT_TAGS.settings], revalidate: 3600 }
 );
 
-const getCachedProgrammes = unstable_cache(
-  async () => {
-    const db = createSupabaseAdminClient();
-    if (!db) return null;
-    const { data, error } = await db
-      .from("programmes")
-      .select("id, slug, name, description, cover_media_id, sort_order, status, draft")
-      .eq("status", "published")
-      .is("deleted_at", null)
-      .order("sort_order", { ascending: true });
-    if (error || !data || data.length === 0) return null;
-    const mediaMap = await fetchPublishedMediaMap();
-    return (data as DbProgrammeRow[]).map((row): Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } } => {
-      const media = row.cover_media_id ? mediaMap.get(row.cover_media_id) : undefined;
-      const fallback = programmeImage(row.name);
-      return {
-        id: row.id,
-        slug: row.slug,
-        name: row.name,
-        description: row.description,
-        order: row.sort_order,
-        published: row.status === "published",
-        draft: row.draft,
-        image: media
-          ? { src: media.url, alt: media.alt, subject: row.name, illustrative: media.illustrative }
-          : fallback
-      };
-    });
-  },
-  ["programmes-v1"],
-  { tags: [CONTENT_TAGS.programmes, CONTENT_TAGS.media], revalidate: 3600 }
-);
+async function fetchPublishedProgrammes(): Promise<(Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } })[] | null> {
+  const db = createSupabaseAdminClient();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("programmes")
+    .select("id, slug, name, description, cover_media_id, sort_order, status, draft")
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
+  if (error || !data || data.length === 0) return null;
+  const mediaMap = await fetchPublishedMediaMap();
+  return (data as DbProgrammeRow[]).map((row): Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } } => {
+    const media = row.cover_media_id ? mediaMap.get(row.cover_media_id) : undefined;
+    const fallback = programmeImage(row.name);
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      description: row.description,
+      order: row.sort_order,
+      published: row.status === "published",
+      draft: row.draft,
+      image: media
+        ? { src: media.url, alt: media.alt, subject: row.name, illustrative: media.illustrative }
+        : fallback
+    };
+  });
+}
 
 const getCachedDestinations = unstable_cache(
   async () => {
@@ -276,7 +272,7 @@ export async function getSiteSettings() {
 }
 
 export async function getProgrammes() {
-  const fromDb = await getCachedProgrammes();
+  const fromDb = await fetchPublishedProgrammes();
   if (fromDb) return fromDb;
   return staticProgrammes
     .filter((item) => item.published)
