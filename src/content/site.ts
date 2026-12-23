@@ -7,6 +7,11 @@ export const site = {
   whatsapp: "https://wa.me/919049804479",
   email: "",
   address: "",
+  socialLinks: {
+    instagram: "",
+    facebook: "",
+    youtube: ""
+  },
   navigation: [
     { label: "Programmes", href: "#programmes" },
     { label: "Destinations", href: "/destinations" },

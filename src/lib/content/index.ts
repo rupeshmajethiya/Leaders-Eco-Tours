@@ -256,6 +256,7 @@ const getCachedCredits = unstable_cache(
 export async function getSiteSettings() {
   const row = await getCachedSettingsRow();
   if (!row) return staticSite;
+  const socials = row.social_links ?? {};
   return {
     ...staticSite,
     name: row.name || staticSite.name,
@@ -265,7 +266,12 @@ export async function getSiteSettings() {
     phoneHref: row.phone_href || staticSite.phoneHref,
     whatsapp: row.whatsapp || staticSite.whatsapp,
     email: row.email ?? staticSite.email,
-    address: row.address ?? staticSite.address
+    address: row.address ?? staticSite.address,
+    socialLinks: {
+      instagram: socials.instagram ?? "",
+      facebook: socials.facebook ?? "",
+      youtube: socials.youtube ?? ""
+    }
   };
 }
 

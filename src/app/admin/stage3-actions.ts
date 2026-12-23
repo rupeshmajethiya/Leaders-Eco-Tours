@@ -1,10 +1,10 @@
 "use server";
 import { redirect } from "next/navigation";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { logAudit } from "@/lib/admin/audit";
+import { CONTENT_TAGS, logAudit } from "@/lib/admin/audit";
 import { pageInputSchema } from "@/lib/admin/page-blocks";
 import type { ActionState } from "./actions";
 
@@ -51,8 +51,9 @@ export async function savePageAction(payload: unknown): Promise<ActionState> {
     entityId: savedId,
     metadata: { slug: p.slug, status: p.status, blocks: p.blocks.length }
   });
-  revalidateTag("pages", "max");
+  updateTag(CONTENT_TAGS.pages);
   revalidatePath(`/${p.slug}`);
+  revalidatePath("/admin/pages");
   revalidatePath("/sitemap.xml");
 
   if (!p.id && savedId) {
@@ -74,8 +75,9 @@ export async function archivePageAction(id: string): Promise<ActionState> {
   if (error) return { ok: false, message: error.message };
 
   await logAudit({ actorEmail: session.email, action: "page.archive", entityType: "page", entityId: id });
-  revalidateTag("pages", "max");
+  updateTag(CONTENT_TAGS.pages);
   if (row?.slug) revalidatePath(`/${row.slug}`);
+  revalidatePath("/admin/pages");
   revalidatePath("/sitemap.xml");
   return { ok: true, message: "Page archived." };
 }
@@ -110,5 +112,6 @@ export async function updateEnquiryAction(payload: unknown): Promise<ActionState
     entityId: id,
     metadata: { status }
   });
+  revalidatePath("/admin/enquiries");
   return { ok: true, message: "Enquiry updated." };
 }

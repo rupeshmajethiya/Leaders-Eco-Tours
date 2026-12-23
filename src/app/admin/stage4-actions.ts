@@ -55,6 +55,7 @@ export async function saveDepartureAction(payload: unknown): Promise<ActionState
     metadata: { destination_id: d.destination_id, price_paise, booking_open: d.booking_open }
   });
   revalidatePath(`/destinations/${d.destination_id}`);
+  revalidatePath("/admin/departures");
   if (savedId) revalidatePath(`/book/${savedId}`);
   return { ok: true, message: "Departure saved." };
 }
@@ -71,6 +72,7 @@ export async function archiveDepartureAction(id: string): Promise<ActionState> {
   if (error) return { ok: false, message: error.message };
 
   await logAudit({ actorEmail: session.email, action: "departure.archive", entityType: "departure", entityId: id });
+  revalidatePath("/admin/departures");
   revalidatePath(`/book/${id}`);
   return { ok: true, message: "Departure archived." };
 }

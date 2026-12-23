@@ -1,11 +1,12 @@
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const CONTENT_TAGS = {
   settings: "site-settings",
   destinations: "destinations",
   programmes: "programmes",
-  media: "media"
+  media: "media",
+  pages: "pages"
 } as const;
 
 export async function logAudit(params: {
@@ -26,13 +27,21 @@ export async function logAudit(params: {
   });
 }
 
+/**
+ * Immediately expires cached tags (read-your-own-writes in Next.js 16 Server Actions)
+ * and revalidates affected public + admin paths so saves appear live right away.
+ */
 export function revalidatePublicContent(slug?: string) {
-  revalidateTag(CONTENT_TAGS.settings, "max");
-  revalidateTag(CONTENT_TAGS.destinations, "max");
-  revalidateTag(CONTENT_TAGS.programmes, "max");
-  revalidateTag(CONTENT_TAGS.media, "max");
-  revalidatePath("/");
+  updateTag(CONTENT_TAGS.settings);
+  updateTag(CONTENT_TAGS.destinations);
+  updateTag(CONTENT_TAGS.programmes);
+  updateTag(CONTENT_TAGS.media);
+  revalidatePath("/", "layout");
   revalidatePath("/destinations");
   revalidatePath("/sitemap.xml");
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/destinations");
+  revalidatePath("/admin/programmes");
+  revalidatePath("/admin/media");
   if (slug) revalidatePath(`/destinations/${slug}`);
 }

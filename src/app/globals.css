@@ -3358,3 +3358,23 @@ h3 {
   color: #dfebe4;
   max-width: 56ch;
 }
+
+/* Optional email, address, and social links (hidden when blank) */
+.footer-address {
+  flex-basis: 100%;
+  margin: 0;
+  color: #d6e4dc;
+  font-size: 0.96rem;
+}
+.contact-extra {
+  margin-top: 1.5rem;
+  color: #eaf2ed;
+  font-size: 1rem;
+}
+.contact-extra p {
+  margin: 0.3rem 0 0;
+}
+.contact-extra a {
+  color: white;
+  text-decoration: underline;
+}

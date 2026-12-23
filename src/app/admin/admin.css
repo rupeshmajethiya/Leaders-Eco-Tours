@@ -709,3 +709,45 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Sticky save bar & unsaved status pills */
+.admin-sticky-bar {
+  position: sticky;
+  top: 68px;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #c9d8cf;
+  border-radius: 0.45rem;
+  box-shadow: 0 6px 20px rgba(19, 51, 39, 0.08);
+  padding: 0.7rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.admin-sticky-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.admin-dirty-pill,
+.admin-saved-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-family: var(--font-display), sans-serif;
+}
+.admin-dirty-pill {
+  background: #fcebe3;
+  color: #9e3019;
+}
+.admin-saved-pill {
+  background: #dff0e7;
+  color: var(--color-forest);
+}

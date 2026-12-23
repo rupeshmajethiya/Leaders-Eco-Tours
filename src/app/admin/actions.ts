@@ -11,6 +11,9 @@ import {
   linesToArray,
   mediaMetaSchema,
   programmeInputSchema,
+  settingsBrandSchema,
+  settingsSafetySchema,
+  settingsSocialsSchema,
   siteSettingsSchema
 } from "@/lib/admin/schemas";
 
@@ -429,9 +432,92 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
     },
     { onConflict: "id" }
   );
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
 
   await logAudit({ actorEmail: session.email, action: "settings.update", entityType: "site_settings", entityId: "1" });
   revalidatePublicContent();
-  return { ok: true, message: "Site settings saved and published." };
+  return { ok: true, message: "All settings saved and live on the website." };
+}
+
+export async function saveSettingsSectionAction(
+  section: "brand" | "socials" | "safety",
+  payload: unknown
+): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+
+  // Load current row so saving one section never wipes the other sections
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const base = {
+    id: 1,
+    name: (current?.name as string) || "LEADERS ECO TOURS",
+    tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
+    hero_line: (current?.hero_line as string) ?? "",
+    phone: (current?.phone as string) || "+91 90498 04479",
+    phone_href: (current?.phone_href as string) || "tel:+919049804479",
+    whatsapp: (current?.whatsapp as string) || "https://wa.me/919049804479",
+    email: (current?.email as string) ?? "",
+    address: (current?.address as string) ?? "",
+    social_links: (current?.social_links as Record<string, string>) ?? {
+      instagram: "",
+      facebook: "",
+      youtube: ""
+    },
+    safety_points: Array.isArray(current?.safety_points) ? current.safety_points : [],
+    updated_at: new Date().toISOString()
+  };
+
+  if (section === "brand") {
+    const parsed = settingsBrandSchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Check brand & contact fields." };
+    }
+    Object.assign(base, parsed.data);
+  } else if (section === "socials") {
+    const parsed = settingsSocialsSchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Check social link URLs." };
+    }
+    base.social_links = {
+      instagram: parsed.data.social_instagram,
+      facebook: parsed.data.social_facebook,
+      youtube: parsed.data.social_youtube
+    };
+  } else {
+    const parsed = settingsSafetySchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Check safety points." };
+    }
+    base.safety_points = parsed.data.safety_points.map((pt, order) => ({
+      id: pt.id,
+      slug: pt.id,
+      text: pt.text,
+      placement: pt.placement,
+      order,
+      published: true
+    }));
+  }
+
+  const { error } = await supabase.from("site_settings").upsert(base, { onConflict: "id" });
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: `settings.update.${section}`,
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  revalidatePublicContent();
+
+  const label =
+    section === "brand"
+      ? "Brand & contact details"
+      : section === "socials"
+      ? "Social links"
+      : "Safety points";
+  return { ok: true, message: `${label} saved and live on the website.` };
 }

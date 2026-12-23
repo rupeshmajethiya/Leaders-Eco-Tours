@@ -78,6 +78,16 @@ export function ContactSection({
               <span className="contact-cta-arrow" aria-hidden="true">→</span>
             </a>
           </div>
+          {(site.email || site.address) && (
+            <div className="contact-extra">
+              {site.email && (
+                <p>
+                  <a href={`mailto:${site.email}`}>{site.email}</a>
+                </p>
+              )}
+              {site.address && <p>{site.address}</p>}
+            </div>
+          )}
         </div>
 
         <div className="contact-form-panel">

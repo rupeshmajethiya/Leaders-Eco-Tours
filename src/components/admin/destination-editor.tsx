@@ -95,6 +95,7 @@ export function DestinationEditor({
         }))
       });
       setItMessage(res);
+      if (res.ok) router.refresh();
     });
   };
 
@@ -110,18 +111,18 @@ export function DestinationEditor({
 
   return (
     <div className="admin-stack">
-      <div className="admin-toolbar">
-        <Link href="/admin/destinations" className="admin-link-btn">
-          ← All destinations
-        </Link>
-        <div className="admin-toolbar-actions">
+      <div className="admin-sticky-bar">
+        <div className="admin-sticky-info">
+          <Link href="/admin/destinations" className="admin-link-btn">
+            ← All destinations
+          </Link>
           {destination.id && (
             <Link
               href={`/admin/preview/destinations/${destination.id}`}
               className="admin-link-btn"
               target="_blank"
             >
-              Preview draft ↗
+              Preview ↗
             </Link>
           )}
           {destination.id && destination.status === "published" && (
@@ -133,6 +134,11 @@ export function DestinationEditor({
               View live ↗
             </Link>
           )}
+        </div>
+        <div className="admin-toolbar-actions">
+          <button type="submit" form="dest-details-form" className="button" disabled={pending}>
+            {pending ? "Saving…" : "Save destination"}
+          </button>
           {destination.id && (
             <button
               type="button"
@@ -146,8 +152,13 @@ export function DestinationEditor({
         </div>
       </div>
 
-      <form action={formAction} className="admin-panel">
-        <h2>{destination.id ? `Edit ${destination.name}` : "New destination camp"}</h2>
+      <form id="dest-details-form" action={async (fd) => { await formAction(fd); router.refresh(); }} className="admin-panel" noValidate>
+        <div className="admin-panel-head">
+          <h2>{destination.id ? `Edit ${destination.name}` : "New destination camp"}</h2>
+          <button type="submit" className="admin-mini-btn is-primary" disabled={pending}>
+            {pending ? "Saving…" : "Save details"}
+          </button>
+        </div>
         {destination.id && <input type="hidden" name="id" value={destination.id} />}
 
         <div className="admin-form-grid">
@@ -245,24 +256,34 @@ export function DestinationEditor({
         <section className="admin-panel">
           <div className="admin-panel-head">
             <h2>Day-by-day itinerary</h2>
-            <button
-              type="button"
-              className="admin-link-btn"
-              onClick={() =>
-                setDays((prev) => [
-                  ...prev,
-                  {
-                    day_number: prev.length + 1,
-                    title: "",
-                    summary: "",
-                    activitiesText: "",
-                    photo_media_id: null
-                  }
-                ])
-              }
-            >
-              + Add day
-            </button>
+            <div className="admin-toolbar-actions">
+              <button
+                type="button"
+                className="admin-link-btn"
+                onClick={() =>
+                  setDays((prev) => [
+                    ...prev,
+                    {
+                      day_number: prev.length + 1,
+                      title: "",
+                      summary: "",
+                      activitiesText: "",
+                      photo_media_id: null
+                    }
+                  ])
+                }
+              >
+                + Add day
+              </button>
+              <button
+                type="button"
+                className="admin-mini-btn is-primary"
+                onClick={handleSaveItinerary}
+                disabled={itPending}
+              >
+                {itPending ? "Saving…" : "Save itinerary"}
+              </button>
+            </div>
           </div>
 
           <div className="admin-form-grid">

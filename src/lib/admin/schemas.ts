@@ -76,23 +76,43 @@ export const signedUploadSchema = z.object({
   sizeBytes: z.number().int().min(1).max(1_500_000)
 });
 
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .refine(
+    (val) => val === "" || val.startsWith("https://") || val.startsWith("http://"),
+    "Enter a full URL starting with https:// (or leave blank)."
+  )
+  .default("");
+
 export const safetyPointSchema = z.object({
-  id: slugSchema,
-  text: z.string().trim().min(2).max(300),
+  id: z.string().trim().min(1).max(80),
+  text: z.string().trim().min(2, "Each safety statement must have at least 2 characters.").max(300),
   placement: z.enum(["safety", "parent"])
 });
 
-export const siteSettingsSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  tagline: z.string().trim().min(2).max(200),
+export const settingsBrandSchema = z.object({
+  name: z.string().trim().min(2, "Business name is required.").max(120),
+  tagline: z.string().trim().min(2, "Tagline is required.").max(200),
   hero_line: z.string().trim().max(400).default(""),
-  phone: z.string().trim().min(6).max(40),
-  phone_href: z.string().trim().min(6).max(60),
-  whatsapp: z.string().trim().url().max(200),
+  phone: z.string().trim().min(6, "Phone display is required.").max(40),
+  phone_href: z.string().trim().min(6, "Call link (tel:...) is required.").max(60),
+  whatsapp: z.string().trim().url("Enter a valid WhatsApp link starting with https://").max(200),
   email: z.string().trim().max(160).default(""),
-  address: z.string().trim().max(400).default(""),
-  social_instagram: z.string().trim().max(300).default(""),
-  social_facebook: z.string().trim().max(300).default(""),
-  social_youtube: z.string().trim().max(300).default(""),
+  address: z.string().trim().max(400).default("")
+});
+
+export const settingsSocialsSchema = z.object({
+  social_instagram: optionalUrlSchema,
+  social_facebook: optionalUrlSchema,
+  social_youtube: optionalUrlSchema
+});
+
+export const settingsSafetySchema = z.object({
   safety_points: z.array(safetyPointSchema).max(20).default([])
 });
+
+export const siteSettingsSchema = settingsBrandSchema
+  .merge(settingsSocialsSchema)
+  .merge(settingsSafetySchema);

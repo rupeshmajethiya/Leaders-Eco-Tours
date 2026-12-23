@@ -77,6 +77,7 @@ export function PageEditor({
         blocks
       });
       setMsg(res);
+      if (res.ok) router.refresh();
     });
   };
 
@@ -92,12 +93,12 @@ export function PageEditor({
 
   return (
     <form onSubmit={handleSave} className="admin-stack">
-      <div className="admin-toolbar">
-        <Link href="/admin/pages" className="admin-link-btn">← All pages</Link>
-        <div className="admin-toolbar-actions">
+      <div className="admin-sticky-bar">
+        <div className="admin-sticky-info">
+          <Link href="/admin/pages" className="admin-link-btn">← All pages</Link>
           {initial.id && (
             <Link href={`/admin/preview/pages/${initial.id}`} className="admin-link-btn" target="_blank">
-              Preview draft ↗
+              Preview ↗
             </Link>
           )}
           {initial.id && status === "published" && (
@@ -105,6 +106,11 @@ export function PageEditor({
               View live ↗
             </Link>
           )}
+        </div>
+        <div className="admin-toolbar-actions">
+          <button type="submit" className="button" disabled={pending}>
+            {pending ? "Saving…" : "Save page"}
+          </button>
           {initial.id && (
             <button type="button" className="admin-danger-btn" onClick={handleArchive} disabled={pending}>
               Archive
@@ -113,8 +119,15 @@ export function PageEditor({
         </div>
       </div>
 
+      {msg && <p className={msg.ok ? "admin-success" : "admin-error"} role="status">{msg.message}</p>}
+
       <section className="admin-panel">
-        <h2>Page details</h2>
+        <div className="admin-panel-head">
+          <h2>Page details</h2>
+          <button type="submit" className="admin-mini-btn is-primary" disabled={pending}>
+            {pending ? "Saving…" : "Save details"}
+          </button>
+        </div>
         <div className="admin-form-grid">
           <label>
             Page title
@@ -158,6 +171,9 @@ export function PageEditor({
             </select>
             <button type="button" className="admin-link-btn" onClick={() => setBlocks((p) => [...p, createBlock(newType)])}>
               + Add block
+            </button>
+            <button type="submit" className="admin-mini-btn is-primary" disabled={pending}>
+              {pending ? "Saving…" : "Save blocks"}
             </button>
           </div>
         </div>
