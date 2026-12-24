@@ -3,6 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SiteSettings } from "@/types/site";
+import {
+  isExternalNavigationHref,
+  resolveNavigationHref
+} from "@/lib/content/navigation";
 
 export function Header({ site }: { site: SiteSettings }) {
   const [open, setOpen] = useState(false);
@@ -71,14 +75,34 @@ export function Header({ site }: { site: SiteSettings }) {
         </button>
 
         <nav id="primary-nav" className={open ? "primary-nav is-open" : "primary-nav"} aria-label="Primary">
-          {site.navigation.map((item) => (
-            <Link key={item.href} href={item.href.startsWith("/") ? item.href : "/" + item.href} onClick={() => setOpen(false)}>
-              {item.label}
-            </Link>
-          ))}
-          <Link className="button button-header" href="/#contact" onClick={() => setOpen(false)}>
-            {site.enquire}
-          </Link>
+          {site.navigation.map((item) => {
+            const href = resolveNavigationHref(item.href);
+            const className = item.style === "button" ? "button button-header" : undefined;
+            if (isExternalNavigationHref(href)) {
+              return (
+                <a
+                  key={item.id}
+                  href={href}
+                  className={className}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setOpen(false)}
+                >
+                  {item.label}
+                </a>
+              );
+            }
+            return (
+              <Link
+                key={item.id}
+                href={href}
+                className={className}
+                onClick={() => setOpen(false)}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </header>

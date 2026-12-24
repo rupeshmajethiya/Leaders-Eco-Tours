@@ -1099,3 +1099,76 @@
   background: #fbfdfb;
   font: inherit;
 }
+
+/* Manage Website Navigation draggable rows */
+.admin-nav-item {
+  cursor: grab;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.admin-nav-item:active {
+  cursor: grabbing;
+}
+
+.admin-nav-item.is-dragging {
+  opacity: 0.55;
+}
+
+.admin-nav-item.is-drop-target {
+  border-color: var(--color-orange);
+  box-shadow: 0 0 0 2px rgba(217, 83, 30, 0.25);
+}
+
+.admin-nav-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-nav-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-nav-handle {
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #5c7569;
+  user-select: none;
+  padding-right: 0.15rem;
+}
+
+.admin-nav-order {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-forest);
+}
+
+.admin-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: #dff0e7;
+  color: var(--color-forest);
+}
+
+.admin-nav-badge.is-cta {
+  background: #fcebe3;
+  color: #9e3019;
+}
+
+.admin-nav-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-nav-item-actions .admin-mini-btn {
+  min-width: 40px;
+}

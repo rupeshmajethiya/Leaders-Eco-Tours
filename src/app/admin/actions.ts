@@ -17,6 +17,10 @@ import {
   settingsSocialsSchema,
   siteSettingsSchema
 } from "@/lib/admin/schemas";
+import {
+  mergeNavigationItems,
+  serializeNavigationStorage
+} from "@/lib/content/navigation";
 
 export type ActionState = { ok: boolean; message: string };
 
@@ -433,7 +437,7 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
     updated_at: new Date().toISOString()
   };
 
-  if (s.navigation_labels) {
+  if (s.navigation_items || s.navigation_labels) {
     const { data: current } = await supabase
       .from("site_settings")
       .select("camp_settings")
@@ -443,11 +447,16 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
       current?.camp_settings && typeof current.camp_settings === "object"
         ? (current.camp_settings as Record<string, unknown>)
         : {};
-    upsertPayload.navigation_labels = s.navigation_labels;
-    upsertPayload.camp_settings = {
-      ...existingCampSettings,
-      navLabel: s.navigation_labels.programs
-    };
+    const items = s.navigation_items ?? mergeNavigationItems(s.navigation_labels);
+    const serialized = serializeNavigationStorage(items);
+    upsertPayload.navigation_labels = serialized;
+    const programsItem = items.find((item) => item.id === "programs");
+    if (programsItem) {
+      upsertPayload.camp_settings = {
+        ...existingCampSettings,
+        navLabel: programsItem.label
+      };
+    }
   }
 
   const { error } = await writeDb.from("site_settings").upsert(upsertPayload, { onConflict: "id" });
@@ -510,17 +519,23 @@ export async function saveSettingsSectionAction(
   } else if (section === "navigation") {
     const parsed = settingsNavigationSchema.safeParse(payload);
     if (!parsed.success) {
-      return { ok: false, message: parsed.error.issues[0]?.message ?? "Navigation menu labels cannot be blank." };
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Check navigation menu names and links." };
     }
     const existingCampSettings =
       current?.camp_settings && typeof current.camp_settings === "object"
         ? (current.camp_settings as Record<string, unknown>)
         : {};
-    base.navigation_labels = parsed.data.navigation_labels;
-    base.camp_settings = {
-      ...existingCampSettings,
-      navLabel: parsed.data.navigation_labels.programs
-    };
+    const items =
+      parsed.data.navigation_items ??
+      mergeNavigationItems(parsed.data.navigation_labels, existingCampSettings.navLabel as string | undefined);
+    base.navigation_labels = serializeNavigationStorage(items);
+    const programsItem = items.find((item) => item.id === "programs");
+    if (programsItem) {
+      base.camp_settings = {
+        ...existingCampSettings,
+        navLabel: programsItem.label
+      };
+    }
   } else {
     const parsed = settingsSafetySchema.safeParse(payload);
     if (!parsed.success) {

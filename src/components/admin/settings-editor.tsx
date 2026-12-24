@@ -6,7 +6,11 @@ import {
   saveSettingsSectionAction,
   type ActionState
 } from "@/app/admin/actions";
-import type { NavigationLabels } from "@/lib/content/navigation";
+import {
+  CORE_NAVIGATION_IDS,
+  navigationHrefSchema,
+  type NavigationItem
+} from "@/lib/content/navigation";
 
 export type SafetyPointModel = {
   id: string;
@@ -27,16 +31,8 @@ export type SettingsModel = {
   social_facebook: string;
   social_youtube: string;
   safety_points: SafetyPointModel[];
-  navigation_labels: NavigationLabels;
+  navigation_items: NavigationItem[];
 };
-
-const NAV_FIELDS: Array<{ key: keyof NavigationLabels; label: string; hint: string }> = [
-  { key: "programs", label: "Programs", hint: "Links to /camps" },
-  { key: "destinations", label: "Destinations", hint: "Links to /destinations" },
-  { key: "safety", label: "Safety", hint: "Links to /#safety" },
-  { key: "contact", label: "Contact", hint: "Links to /#contact" },
-  { key: "enquire", label: "Enquire Now", hint: "Header button linking to /#contact" }
-];
 
 export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   const router = useRouter();
@@ -49,6 +45,9 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   const [navMsg, setNavMsg] = useState<ActionState | null>(null);
   const [safetyMsg, setSafetyMsg] = useState<ActionState | null>(null);
 
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -58,28 +57,88 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
     setAllMsg(null);
   };
 
-  const patchNavLabel = (key: keyof NavigationLabels, value: string) => {
+  const patchNavItem = (idx: number, patch: Partial<NavigationItem>) => {
     setForm((prev) => ({
       ...prev,
-      navigation_labels: { ...prev.navigation_labels, [key]: value }
+      navigation_items: prev.navigation_items.map((item, i) =>
+        i === idx ? { ...item, ...patch } : item
+      )
     }));
     setDirty(true);
     setNavMsg(null);
     setAllMsg(null);
   };
 
-  const validateNavLabels = (): string | null => {
-    for (const field of NAV_FIELDS) {
-      const value = form.navigation_labels[field.key].trim();
-      if (!value) {
-        return `${field.label} menu label cannot be blank.`;
+  const addNavItem = () => {
+    const newItem: NavigationItem = {
+      id: `nav-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      label: "",
+      href: "",
+      style: "link"
+    };
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: [...prev.navigation_items, newItem]
+    }));
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const removeNavItem = (idx: number) => {
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: prev.navigation_items.filter((_, i) => i !== idx)
+    }));
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const moveNavItem = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    setForm((prev) => {
+      if (toIdx < 0 || toIdx >= prev.navigation_items.length) return prev;
+      const next = [...prev.navigation_items];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return { ...prev, navigation_items: next };
+    });
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const validateNavItems = (): string | null => {
+    if (form.navigation_items.length === 0) {
+      return "Keep at least one navigation item.";
+    }
+    for (let i = 0; i < form.navigation_items.length; i += 1) {
+      const item = form.navigation_items[i];
+      const label = item.label.trim();
+      const href = item.href.trim();
+      if (!label) {
+        return `Navigation item #${i + 1}: Menu Name cannot be blank.`;
       }
-      if (value.length > 40) {
-        return `${field.label} menu label must be 40 characters or fewer.`;
+      if (label.length > 40) {
+        return `Navigation item #${i + 1}: Menu Name must be 40 characters or fewer.`;
+      }
+      const hrefCheck = navigationHrefSchema.safeParse(href);
+      if (!hrefCheck.success) {
+        return `Navigation item #${i + 1} (${label}): ${
+          hrefCheck.error.issues[0]?.message ?? "Enter a valid page link / URL."
+        }`;
       }
     }
     return null;
   };
+
+  const normalizedNavItems = (): NavigationItem[] =>
+    form.navigation_items.map((item) => ({
+      ...item,
+      label: item.label.trim(),
+      href: item.href.trim()
+    }));
 
   const updatePoint = (idx: number, patch: Partial<SafetyPointModel>) => {
     setForm((prev) => ({
@@ -93,7 +152,7 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
 
   const saveSection = (section: "brand" | "socials" | "safety" | "navigation") => {
     if (section === "navigation") {
-      const validationError = validateNavLabels();
+      const validationError = validateNavItems();
       if (validationError) {
         setNavMsg({ ok: false, message: validationError });
         return;
@@ -122,13 +181,7 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
               }
             : section === "navigation"
             ? {
-                navigation_labels: {
-                  programs: form.navigation_labels.programs.trim(),
-                  destinations: form.navigation_labels.destinations.trim(),
-                  safety: form.navigation_labels.safety.trim(),
-                  contact: form.navigation_labels.contact.trim(),
-                  enquire: form.navigation_labels.enquire.trim()
-                }
+                navigation_items: normalizedNavItems()
               }
             : { safety_points: form.safety_points };
 
@@ -157,7 +210,7 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   };
 
   const handleSaveAll = () => {
-    const validationError = validateNavLabels();
+    const validationError = validateNavItems();
     if (validationError) {
       setNavMsg({ ok: false, message: validationError });
       setAllMsg({ ok: false, message: validationError });
@@ -166,7 +219,10 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
     setPendingKey("all");
     startTransition(async () => {
       try {
-        const res = await saveSettingsAction(form);
+        const res = await saveSettingsAction({
+          ...form,
+          navigation_items: normalizedNavItems()
+        });
         setAllMsg(res);
         if (res.ok) {
           setDirty(false);
@@ -227,24 +283,137 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
           </button>
         </div>
 
-        <div className="admin-form-grid">
-          {NAV_FIELDS.map((field) => {
-            const value = form.navigation_labels[field.key];
-            const isBlank = value.trim().length === 0;
+        <p className="admin-muted">
+          Drag rows up or down (or use the arrow buttons) to change the live menu order. The Enquire Now button keeps its orange styling in any position.
+        </p>
+
+        <div className="admin-days-list">
+          {form.navigation_items.map((item, idx) => {
+            const isCore = CORE_NAVIGATION_IDS.has(item.id);
+            const isBlankLabel = item.label.trim().length === 0;
+            const isInvalidHref = !navigationHrefSchema.safeParse(item.href.trim()).success;
+            const itemClasses = [
+              "admin-day-card",
+              "admin-nav-item",
+              dragIndex === idx ? "is-dragging" : "",
+              dropIndex === idx && dragIndex !== null && dragIndex !== idx ? "is-drop-target" : ""
+            ]
+              .filter(Boolean)
+              .join(" ");
+
             return (
-              <label key={field.key}>
-                {field.label} ({field.hint})
-                <input
-                  type="text"
-                  maxLength={40}
-                  required
-                  aria-invalid={isBlank}
-                  value={value}
-                  onChange={(e) => patchNavLabel(field.key, e.target.value)}
-                />
-              </label>
+              <div
+                key={item.id}
+                className={itemClasses}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(idx);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(idx));
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropIndex !== idx) setDropIndex(idx);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromRaw = e.dataTransfer.getData("text/plain");
+                  const fromIdx = dragIndex ?? (fromRaw !== "" ? Number(fromRaw) : null);
+                  if (fromIdx !== null && Number.isInteger(fromIdx)) {
+                    moveNavItem(fromIdx, idx);
+                  }
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
+              >
+                <div className="admin-nav-item-head">
+                  <div className="admin-nav-item-meta">
+                    <span className="admin-nav-handle" title="Drag to reorder" aria-hidden="true">
+                      ⋮⋮
+                    </span>
+                    <span className="admin-nav-order">#{idx + 1}</span>
+                    {item.style === "button" && (
+                      <span className="admin-nav-badge is-cta">Orange button</span>
+                    )}
+                    {!isCore && <span className="admin-nav-badge">Custom</span>}
+                  </div>
+                  <div className="admin-nav-item-actions">
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      aria-label={`Move ${item.label || `item ${idx + 1}`} up`}
+                      onClick={() => moveNavItem(idx, idx - 1)}
+                      disabled={idx === 0 || isBusy}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      aria-label={`Move ${item.label || `item ${idx + 1}`} down`}
+                      onClick={() => moveNavItem(idx, idx + 1)}
+                      disabled={idx === form.navigation_items.length - 1 || isBusy}
+                    >
+                      ↓
+                    </button>
+                    {!isCore && (
+                      <button
+                        type="button"
+                        className="admin-mini-btn is-danger"
+                        onClick={() => removeNavItem(idx)}
+                        disabled={isBusy}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="admin-form-grid">
+                  <label>
+                    Menu Name
+                    <input
+                      type="text"
+                      maxLength={40}
+                      required
+                      aria-invalid={isBlankLabel}
+                      placeholder="e.g. About Us"
+                      value={item.label}
+                      onChange={(e) => patchNavItem(idx, { label: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Page Link / URL
+                    <input
+                      type="text"
+                      maxLength={300}
+                      required
+                      aria-invalid={isInvalidHref}
+                      placeholder="/about or #contact or https://..."
+                      value={item.href}
+                      onChange={(e) => patchNavItem(idx, { href: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </div>
             );
           })}
+        </div>
+
+        <div className="admin-form-actions">
+          <button
+            type="button"
+            className="admin-link-btn"
+            onClick={addNavItem}
+            disabled={isBusy || form.navigation_items.length >= 20}
+          >
+            + Add Navigation Item
+          </button>
         </div>
 
         {navMsg && (

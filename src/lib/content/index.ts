@@ -17,7 +17,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { CONTENT_TAGS } from "@/lib/admin/audit";
 import { mergeCampSettings } from "@/lib/camps/defaults";
-import { mergeNavigationLabels } from "@/lib/content/navigation";
+import {
+  DEFAULT_NAVIGATION_ITEMS,
+  mergeNavigationItems
+} from "@/lib/content/navigation";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -264,16 +267,16 @@ const getCachedCredits = unstable_cache(
 
 export async function getSiteSettings() {
   const row = await fetchSettingsRow();
-  if (!row) return staticSite;
+  if (!row) {
+    return {
+      ...staticSite,
+      navigation: DEFAULT_NAVIGATION_ITEMS
+    };
+  }
   const socials = row.social_links ?? {};
   const campSettings = mergeCampSettings(row.camp_settings);
-  const navLabels = mergeNavigationLabels(row.navigation_labels, campSettings.navLabel);
-  const navLabelByHref: Record<string, string> = {
-    "/camps": navLabels.programs,
-    "/destinations": navLabels.destinations,
-    "#safety": navLabels.safety,
-    "#contact": navLabels.contact
-  };
+  const navigation = mergeNavigationItems(row.navigation_labels, campSettings.navLabel);
+  const enquireItem = navigation.find((item) => item.id === "enquire" || item.style === "button");
   return {
     ...staticSite,
     name: row.name || staticSite.name,
@@ -284,11 +287,8 @@ export async function getSiteSettings() {
     whatsapp: row.whatsapp || staticSite.whatsapp,
     email: row.email || staticSite.email,
     address: row.address ?? staticSite.address,
-    navigation: staticSite.navigation.map((item) => ({
-      ...item,
-      label: navLabelByHref[item.href] ?? item.label
-    })),
-    enquire: navLabels.enquire,
+    navigation,
+    enquire: enquireItem?.label ?? staticSite.enquire,
     socialLinks: {
       instagram: socials.instagram ?? "",
       facebook: socials.facebook ?? "",

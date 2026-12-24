@@ -2,6 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { SiteSettings } from "@/types/site";
 import type { ImageCredit } from "@/content/credits";
+import {
+  isExternalNavigationHref,
+  resolveNavigationHref
+} from "@/lib/content/navigation";
 
 export function Footer({
   site,
@@ -45,11 +49,20 @@ export function Footer({
           <p>{site.tagline}</p>
         </div>
         <nav className="footer-nav" aria-label="Footer">
-          {site.navigation.map((item) => (
-            <a key={item.href} href={item.href.startsWith("/") ? item.href : "/" + item.href}>
-              {item.label}
-            </a>
-          ))}
+          {site.navigation
+            .filter((item) => item.style !== "button")
+            .map((item) => {
+              const href = resolveNavigationHref(item.href);
+              return isExternalNavigationHref(href) ? (
+                <a key={item.id} href={href} target="_blank" rel="noreferrer">
+                  {item.label}
+                </a>
+              ) : (
+                <a key={item.id} href={href}>
+                  {item.label}
+                </a>
+              );
+            })}
         </nav>
         <div className="footer-contact">
           <a href={site.phoneHref}>{site.phone}</a>

@@ -1,7 +1,10 @@
 import { z } from "zod";
-import { navigationLabelsSchema } from "../content/navigation.ts";
+import {
+  navigationItemsSchema,
+  navigationLabelsSchema
+} from "../content/navigation.ts";
 
-export { navigationLabelsSchema };
+export { navigationItemsSchema, navigationLabelsSchema };
 
 export const contentStatusSchema = z.enum(["draft", "published", "archived"]);
 
@@ -117,10 +120,19 @@ export const settingsSafetySchema = z.object({
 });
 
 export const settingsNavigationSchema = z.object({
-  navigation_labels: navigationLabelsSchema
-});
+  navigation_items: navigationItemsSchema.optional(),
+  navigation_labels: navigationLabelsSchema.optional()
+}).refine(
+  (data) => Boolean(data.navigation_items || data.navigation_labels),
+  "Navigation items are required."
+);
 
 export const siteSettingsSchema = settingsBrandSchema
   .merge(settingsSocialsSchema)
   .merge(settingsSafetySchema)
-  .merge(settingsNavigationSchema.partial());
+  .merge(
+    z.object({
+      navigation_items: navigationItemsSchema.optional(),
+      navigation_labels: navigationLabelsSchema.optional()
+    })
+  );
