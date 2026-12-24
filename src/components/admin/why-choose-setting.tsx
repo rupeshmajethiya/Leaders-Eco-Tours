@@ -2,19 +2,54 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveWhyChooseAction, type ActionState } from "@/app/admin/actions";
-import type { WhyChooseSettings } from "@/lib/content/why-choose";
+import type { WhyChooseItem, WhyChooseSettings } from "@/lib/content/why-choose";
 
 export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
   const router = useRouter();
   const [heading, setHeading] = useState(initial.heading);
-  const [items, setItems] = useState<WhyChooseSettings["items"]>([...initial.items] as WhyChooseSettings["items"]);
+  const [items, setItems] = useState<WhyChooseItem[]>(
+    initial.items.map((item) => ({ ...item }))
+  );
   const [status, setStatus] = useState<ActionState | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const updateItem = (idx: 0 | 1 | 2 | 3, value: string) => {
+  const updateItem = (idx: number, patch: Partial<WhyChooseItem>) => {
+    setItems((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, ...patch } : item))
+    );
+    setStatus(null);
+  };
+
+  const addPoint = () => {
+    const newItem: WhyChooseItem = {
+      id: `why-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      title: "",
+      description: ""
+    };
+    setItems((prev) => [...prev, newItem]);
+    setStatus(null);
+  };
+
+  const removePoint = (idx: number) => {
+    const target = items[idx];
+    if (!target) return;
+    const label = target.title.trim() || `Point ${String(idx + 1).padStart(2, "0")}`;
+    if (!window.confirm(`Delete "${label}"? Remaining points will be renumbered automatically.`)) {
+      return;
+    }
+    setItems((prev) => prev.filter((_, i) => i !== idx));
+    setStatus({
+      ok: true,
+      message: `Removed "${label}". Click Save Changes to update the live website.`
+    });
+  };
+
+  const movePoint = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= items.length || fromIdx === toIdx) return;
     setItems((prev) => {
-      const next = [...prev] as WhyChooseSettings["items"];
-      next[idx] = value;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
       return next;
     });
     setStatus(null);
@@ -25,9 +60,16 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
       setStatus({ ok: false, message: "Section heading cannot be blank." });
       return;
     }
-    for (let i = 0; i < 4; i += 1) {
-      if (!items[i].trim()) {
-        setStatus({ ok: false, message: `Point 0${i + 1} cannot be blank.` });
+    if (items.length === 0) {
+      setStatus({ ok: false, message: "Add at least one point before saving." });
+      return;
+    }
+    for (let i = 0; i < items.length; i += 1) {
+      if (!items[i].title.trim()) {
+        setStatus({
+          ok: false,
+          message: `Point ${String(i + 1).padStart(2, "0")} heading / title cannot be blank.`
+        });
         return;
       }
     }
@@ -37,7 +79,11 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
       try {
         const res = await saveWhyChooseAction({
           heading: heading.trim(),
-          items: items.map((v) => v.trim()) as WhyChooseSettings["items"]
+          items: items.map((item) => ({
+            id: item.id,
+            title: item.title.trim(),
+            description: item.description.trim()
+          }))
         });
         setStatus(res);
         if (res.ok) router.refresh();
@@ -65,7 +111,7 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
       </div>
 
       <p className="admin-muted">
-        Edit the homepage &ldquo;Why Choose Leaders Eco Tours?&rdquo; heading and its four numbered points. Numbers 01–04 are added automatically on the website.
+        Add as many points as you need. Reorder with the arrow buttons or delete any point — numbering (01, 02, 03…) updates automatically.
       </p>
 
       <div className="admin-form-grid">
@@ -83,20 +129,85 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
             }}
           />
         </label>
+      </div>
 
-        {([0, 1, 2, 3] as const).map((idx) => (
-          <label key={idx}>
-            Point 0{idx + 1} – Heading / text
-            <input
-              type="text"
-              maxLength={200}
-              required
-              aria-invalid={!items[idx].trim()}
-              value={items[idx]}
-              onChange={(e) => updateItem(idx, e.target.value)}
-            />
-          </label>
-        ))}
+      <div className="admin-days-list">
+        {items.map((item, idx) => {
+          const num = String(idx + 1).padStart(2, "0");
+          return (
+            <div key={item.id} className="admin-day-card">
+              <div className="admin-nav-item-head">
+                <span className="admin-nav-order">Point {num}</span>
+                <div className="admin-nav-item-actions">
+                  <button
+                    type="button"
+                    className="admin-mini-btn"
+                    aria-label={`Move Point ${num} up`}
+                    onClick={() => movePoint(idx, idx - 1)}
+                    disabled={idx === 0 || pending}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-mini-btn"
+                    aria-label={`Move Point ${num} down`}
+                    onClick={() => movePoint(idx, idx + 1)}
+                    disabled={idx === items.length - 1 || pending}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-mini-btn is-danger"
+                    aria-label={`Delete Point ${num}`}
+                    onClick={() => removePoint(idx)}
+                    disabled={pending}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              <div className="admin-form-grid">
+                <label className="admin-full">
+                  Heading / title
+                  <input
+                    type="text"
+                    maxLength={200}
+                    required
+                    aria-invalid={!item.title.trim()}
+                    placeholder="e.g. More than 20 years of experience"
+                    value={item.title}
+                    onChange={(e) => updateItem(idx, { title: e.target.value })}
+                  />
+                </label>
+                <label className="admin-full">
+                  Short description (optional)
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Add a brief supporting line (optional)"
+                    value={item.description}
+                    onChange={(e) => updateItem(idx, { description: e.target.value })}
+                    style={{ resize: "vertical" }}
+                  />
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="admin-form-actions">
+        <button
+          type="button"
+          className="admin-link-btn"
+          onClick={addPoint}
+          disabled={pending}
+        >
+          + Add New Point
+        </button>
       </div>
 
       {status && (

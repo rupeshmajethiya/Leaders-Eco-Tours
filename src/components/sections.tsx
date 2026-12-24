@@ -249,19 +249,32 @@ export function ProgrammesSection({
 }
 
 export function WhySection({ copy }: { copy: Sections }) {
+  const count = copy.why.items.length;
+  const gridClass =
+    count === 1
+      ? "why-grid is-one"
+      : count === 2
+      ? "why-grid is-two"
+      : count === 3
+      ? "why-grid is-three"
+      : "why-grid";
+
   return (
     <section className="why-section section-space">
       <div className="container">
         <div className="why-header">
           <h2 className="display-h2">{copy.why.heading}</h2>
         </div>
-        <ol className="why-grid">
+        <ol className={gridClass}>
           {copy.why.items.map((item, idx) => (
-            <li key={`${idx}-${item}`} className="why-item">
+            <li key={item.id || `${idx}-${item.title}`} className="why-item">
               <span className="why-num" aria-hidden="true">
                 {String(idx + 1).padStart(2, "0")}
               </span>
-              <p>{item}</p>
+              <p className="why-item-title">{item.title}</p>
+              {item.description ? (
+                <p className="why-item-desc">{item.description}</p>
+              ) : null}
             </li>
           ))}
         </ol>

@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+export const whyChooseItemSchema = z.object({
+  id: z.string().trim().min(1).max(80).default("why-item"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Each point heading / title cannot be blank.")
+    .max(200, "Point heading must be 200 characters or fewer."),
+  description: z
+    .string()
+    .trim()
+    .max(500, "Point description must be 500 characters or fewer.")
+    .default("")
+});
+
 export const whyChooseSchema = z.object({
   heading: z
     .string()
@@ -7,23 +21,36 @@ export const whyChooseSchema = z.object({
     .min(1, "Section heading cannot be blank.")
     .max(120, "Section heading must be 120 characters or fewer."),
   items: z
-    .tuple([
-      z.string().trim().min(1, "Point 01 cannot be blank.").max(200, "Point 01 must be 200 characters or fewer."),
-      z.string().trim().min(1, "Point 02 cannot be blank.").max(200, "Point 02 must be 200 characters or fewer."),
-      z.string().trim().min(1, "Point 03 cannot be blank.").max(200, "Point 03 must be 200 characters or fewer."),
-      z.string().trim().min(1, "Point 04 cannot be blank.").max(200, "Point 04 must be 200 characters or fewer.")
-    ])
+    .array(whyChooseItemSchema)
+    .min(1, "Keep at least one point in the Why Choose Us section.")
 });
 
+export type WhyChooseItem = z.infer<typeof whyChooseItemSchema>;
 export type WhyChooseSettings = z.infer<typeof whyChooseSchema>;
 
 export const DEFAULT_WHY_CHOOSE: WhyChooseSettings = {
   heading: "Why Choose Leaders Eco Tours?",
   items: [
-    "More than 20 years of experience",
-    "Programmes for ages 6 to college, and for school groups",
-    "Learning through adventure, nature and experience",
-    "Daily updates for parents"
+    {
+      id: "why-1",
+      title: "More than 20 years of experience",
+      description: ""
+    },
+    {
+      id: "why-2",
+      title: "Programmes for ages 6 to college, and for school groups",
+      description: ""
+    },
+    {
+      id: "why-3",
+      title: "Learning through adventure, nature and experience",
+      description: ""
+    },
+    {
+      id: "why-4",
+      title: "Daily updates for parents",
+      description: ""
+    }
   ]
 };
 
@@ -31,7 +58,7 @@ export function mergeWhyChoose(raw: unknown): WhyChooseSettings {
   if (!raw || typeof raw !== "object") {
     return {
       heading: DEFAULT_WHY_CHOOSE.heading,
-      items: [...DEFAULT_WHY_CHOOSE.items] as WhyChooseSettings["items"]
+      items: DEFAULT_WHY_CHOOSE.items.map((item) => ({ ...item }))
     };
   }
 
@@ -42,12 +69,35 @@ export function mergeWhyChoose(raw: unknown): WhyChooseSettings {
       : DEFAULT_WHY_CHOOSE.heading;
 
   const rawItems = Array.isArray(r.items) ? r.items : [];
-  const items: WhyChooseSettings["items"] = [
-    typeof rawItems[0] === "string" && rawItems[0].trim() ? rawItems[0].trim() : DEFAULT_WHY_CHOOSE.items[0],
-    typeof rawItems[1] === "string" && rawItems[1].trim() ? rawItems[1].trim() : DEFAULT_WHY_CHOOSE.items[1],
-    typeof rawItems[2] === "string" && rawItems[2].trim() ? rawItems[2].trim() : DEFAULT_WHY_CHOOSE.items[2],
-    typeof rawItems[3] === "string" && rawItems[3].trim() ? rawItems[3].trim() : DEFAULT_WHY_CHOOSE.items[3]
-  ];
+  const items: WhyChooseItem[] = [];
+
+  for (let i = 0; i < rawItems.length; i += 1) {
+    const entry = rawItems[i];
+    if (typeof entry === "string") {
+      const trimmed = entry.trim();
+      if (trimmed) {
+        items.push({ id: `why-${i + 1}`, title: trimmed, description: "" });
+      }
+      continue;
+    }
+    if (entry && typeof entry === "object") {
+      const e = entry as { id?: unknown; title?: unknown; description?: unknown };
+      const title = typeof e.title === "string" ? e.title.trim() : "";
+      const description = typeof e.description === "string" ? e.description.trim() : "";
+      if (title) {
+        const id =
+          typeof e.id === "string" && e.id.trim() ? e.id.trim() : `why-${i + 1}`;
+        items.push({ id, title, description });
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    return {
+      heading,
+      items: DEFAULT_WHY_CHOOSE.items.map((item) => ({ ...item }))
+    };
+  }
 
   return { heading, items };
 }
