@@ -3,7 +3,6 @@ import {
   getDestinations,
   getSiteSettings,
   getHeroImage,
-  getHeroSettings,
   getContactImage,
   getSections,
   getProgrammes,
@@ -30,7 +29,6 @@ export default async function Home() {
     site,
     destinations,
     heroImage,
-    heroSettings,
     contactImage,
     copy,
     programmes,
@@ -42,7 +40,6 @@ export default async function Home() {
     getSiteSettings(),
     getDestinations(),
     getHeroImage(),
-    getHeroSettings(),
     getContactImage(),
     getSections(),
     getProgrammes(),
@@ -54,7 +51,7 @@ export default async function Home() {
 
   return (
     <main id="main">
-      <Hero site={site} image={heroImage} heroSettings={heroSettings} />
+      <Hero site={site} image={heroImage} />
       <Introduction copy={copy} />
       <CategoryCards
         categories={visibleCategories}

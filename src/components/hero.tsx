@@ -2,20 +2,14 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import type { SiteSettings } from "@/types/site";
-import {
-  DEFAULT_HERO_SETTINGS,
-  type HeroSettings
-} from "@/lib/content/hero-settings";
 import { Terrain } from "@/components/terrain";
 
 export function Hero({
   site,
-  image,
-  heroSettings = DEFAULT_HERO_SETTINGS
+  image
 }: {
   site: SiteSettings;
   image: { src: string; alt: string; subject: string };
-  heroSettings?: HeroSettings;
 }) {
   const ref = useRef<HTMLElement>(null);
 
@@ -45,50 +39,25 @@ export function Hero({
   const lineOne = words[0];
   const lineTwo = words.slice(1).join(" ");
 
-  const isExternalPhoto = image.src.startsWith("http://") || image.src.startsWith("https://");
-  const photoOpacity = heroSettings.imageOpacity / 100;
-  const overlayOpacity = heroSettings.overlayOpacity / 100;
-
   return (
     <section className="hero" ref={ref}>
       {/* Layer 1: real Himalayan landscape backdrop */}
       <div className="hero-media">
         {image.src ? (
-          isExternalPhoto ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={image.src}
-              alt={image.alt}
-              className="hero-photo hero-photo-fill"
-              style={{ opacity: photoOpacity }}
-            />
-          ) : (
-            <Image
-              src={image.src}
-              alt={image.alt}
-              fill
-              priority
-              fetchPriority="high"
-              sizes="100vw"
-              className="hero-photo"
-              style={{ opacity: photoOpacity }}
-            />
-          )
+          <Image
+            src={image.src}
+            alt={image.alt}
+            fill
+            priority
+            fetchPriority="high"
+            sizes="100vw"
+            className="hero-photo"
+          />
         ) : (
           <>
             <Terrain hero className="hero-desktop-art" />
             <Terrain hero mobile className="hero-mobile-art" />
           </>
-        )}
-        {heroSettings.overlayEnabled && (
-          <div
-            className="hero-custom-overlay"
-            style={{
-              backgroundColor: heroSettings.overlayColor,
-              opacity: overlayOpacity
-            }}
-            aria-hidden="true"
-          />
         )}
         <div className="hero-sky-scrim" aria-hidden="true" />
       </div>

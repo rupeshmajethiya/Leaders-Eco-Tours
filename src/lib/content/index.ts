@@ -21,11 +21,6 @@ import {
   DEFAULT_NAVIGATION_ITEMS,
   mergeNavigationItems
 } from "@/lib/content/navigation";
-import {
-  DEFAULT_HERO_SETTINGS,
-  mergeHeroSettings,
-  type HeroSettings
-} from "@/lib/content/hero-settings";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -54,7 +49,6 @@ type DbSettingsRow = {
   safety_points: SafetyItem[] | null;
   camp_settings: unknown;
   navigation_labels?: unknown;
-  hero_settings?: unknown;
 };
 
 type DbProgrammeRow = {
@@ -122,15 +116,13 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error) {
-    // Graceful fallback before navigation_labels / hero_settings migrations are applied.
+    // Graceful fallback before the navigation_labels migration is applied.
     const isMissingColumn =
-      error.code === "42703" ||
-      error.message.includes("navigation_labels") ||
-      error.message.includes("hero_settings");
+      error.code === "42703" || error.message.includes("navigation_labels");
     if (!isMissingColumn) return null;
     const fallback = await db
       .from("site_settings")
@@ -348,37 +340,7 @@ export async function getSafety(): Promise<SafetyItem[]> {
   return staticSafety.filter((item) => item.published).sort((a, b) => a.order - b.order);
 }
 
-export async function getHeroSettings(): Promise<HeroSettings> {
-  const row = await fetchSettingsRow();
-  if (!row) return { ...DEFAULT_HERO_SETTINGS };
-  return mergeHeroSettings(row.hero_settings);
-}
-
-export async function getHeroImage() {
-  const settings = await getHeroSettings();
-  if (settings.mediaId) {
-    const db = createSupabaseAdminClient();
-    if (db) {
-      const { data } = await db
-        .from("media")
-        .select("path, alt")
-        .eq("id", settings.mediaId)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (data?.path) {
-        const url = await resolveMediaUrl(data.path as string);
-        if (url) {
-          return {
-            src: url,
-            alt: (data.alt as string) || heroImage.alt,
-            subject: heroImage.subject
-          };
-        }
-      }
-    }
-  }
-  return heroImage;
-}
+export async function getHeroImage() { return heroImage; }
 export async function getContactImage() { return contactImage; }
 
 export async function getImageCredits() {

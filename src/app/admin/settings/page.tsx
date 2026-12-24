@@ -2,13 +2,9 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
-import { HeroBackgroundEditor } from "@/components/admin/hero-background-editor";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
-import { heroImage as defaultHeroImage } from "@/content/imagery";
 import { mergeNavigationItems } from "@/lib/content/navigation";
-import { mergeHeroSettings } from "@/lib/content/hero-settings";
-import { resolveMediaUrl } from "@/lib/content/media-url";
 import { mergeCampSettings } from "@/lib/camps/defaults";
 import "../admin.css";
 
@@ -29,22 +25,6 @@ export default async function AdminSettingsPage() {
   const socials = (data?.social_links as Record<string, string> | null) ?? {};
   const campSettings = mergeCampSettings(data?.camp_settings);
   const navigationItems = mergeNavigationItems(data?.navigation_labels, campSettings.navLabel);
-  const heroSettings = mergeHeroSettings(data?.hero_settings);
-
-  let initialHeroUrl = defaultHeroImage.src;
-  if (heroSettings.mediaId && supabase) {
-    const { data: mediaRow } = await supabase
-      .from("media")
-      .select("path")
-      .eq("id", heroSettings.mediaId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (mediaRow?.path) {
-      const resolved = await resolveMediaUrl(mediaRow.path as string);
-      if (resolved) initialHeroUrl = resolved;
-    }
-  }
-
   const safetyPoints = Array.isArray(data?.safety_points) && data.safety_points.length > 0
     ? data.safety_points.map((pt: { id: string; text: string; placement: "safety" | "parent" }) => ({
         id: pt.id,
@@ -71,17 +51,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <AdminShell session={session} active="settings" title="Site settings">
-      <div className="admin-stack">
-        <HeroBackgroundEditor
-          initial={heroSettings}
-          initialImageUrl={initialHeroUrl}
-          defaultImageUrl={defaultHeroImage.src}
-          brandName={initial.name}
-          tagline={initial.tagline}
-          heroLine={initial.hero_line}
-        />
-        <SettingsEditor initial={initial} />
-      </div>
+      <SettingsEditor initial={initial} />
     </AdminShell>
   );
 }
