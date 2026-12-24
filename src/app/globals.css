@@ -3897,8 +3897,7 @@ h3 {
   color: #1f332b;
 }
 
-.camp-checklist,
-.camp-carry-grid {
+.camp-checklist {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3907,8 +3906,7 @@ h3 {
   gap: 0.65rem 1.2rem;
 }
 
-.camp-checklist li,
-.camp-carry-grid li {
+.camp-checklist li {
   position: relative;
   padding-left: 1.5rem;
   color: #21372e;
@@ -3923,12 +3921,19 @@ h3 {
   font-weight: 800;
 }
 
-.camp-carry-grid li::before {
-  content: "•";
-  position: absolute;
-  left: 0.35rem;
-  color: var(--color-teal);
-  font-weight: 800;
+.camp-carry-grid {
+  margin: 0;
+  padding: 0 0 0 1.35rem;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.camp-carry-grid li {
+  text-align: left;
+  color: #21372e;
+  line-height: 1.55;
 }
 
 .camp-itinerary-table-wrap {
