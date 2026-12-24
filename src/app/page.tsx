@@ -14,7 +14,6 @@ import { CategoryCards } from "@/components/camps/category-cards";
 import {
   Introduction,
   WhySection,
-  SafetySection,
   ParentSection
 } from "@/components/sections";
 import { ContactSection } from "@/components/contact-section";
@@ -59,7 +58,6 @@ export default async function Home() {
         sectionId="camps"
       />
       <WhySection copy={copy} />
-      <SafetySection copy={copy} safety={safety} />
       <ParentSection copy={copy} safety={safety} />
       <ContactSection
         site={site}

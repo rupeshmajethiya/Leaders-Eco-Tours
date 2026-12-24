@@ -80,14 +80,19 @@ export const DEFAULT_NAVIGATION_LABELS: NavigationLabels = {
 
 export const DEFAULT_NAVIGATION_ITEMS: NavigationItem[] = [
   { id: "programs", label: "Programs", href: "/camps", style: "link" },
-  { id: "safety", label: "Safety", href: "#safety", style: "link" },
   { id: "contact", label: "Contact", href: "#contact", style: "link" },
   { id: "enquire", label: "Enquire now", href: "#contact", style: "button" }
 ];
 
-function isRemovedDestinationItem(item: NavigationItem): boolean {
+function isRemovedNavItem(item: NavigationItem): boolean {
   const normalizedHref = item.href.trim().toLowerCase().replace(/\/+$/, "");
-  return item.id === "destinations" || normalizedHref === "/destinations";
+  return (
+    item.id === "destinations" ||
+    normalizedHref === "/destinations" ||
+    item.id === "safety" ||
+    normalizedHref === "#safety" ||
+    normalizedHref === "/#safety"
+  );
 }
 
 export function mergeNavigationLabels(
@@ -139,7 +144,7 @@ export function mergeNavigationItems(
         }
       }
       if (valid.length > 0) {
-        const filtered = valid.filter((item) => !isRemovedDestinationItem(item));
+        const filtered = valid.filter((item) => !isRemovedNavItem(item));
         if (filtered.length > 0) return filtered;
       }
     }
