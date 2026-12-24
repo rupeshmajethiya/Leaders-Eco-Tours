@@ -500,11 +500,12 @@ export function CampEditor({
           </label>
           <label>
             Dates
-            <input
-              type="text"
+            <textarea
+              rows={3}
               value={form.dates}
               onChange={(e) => patch("dates", e.target.value)}
-              placeholder="e.g. May 2027 batches"
+              placeholder={"25 April to 28 April\n1 May to 4 May\n16 May to 19 May"}
+              style={{ resize: "vertical" }}
             />
           </label>
           <label>
@@ -539,11 +540,12 @@ export function CampEditor({
           </label>
           <label>
             Price note (optional)
-            <input
-              type="text"
+            <textarea
+              rows={3}
               value={form.price_note}
               onChange={(e) => patch("price_note", e.target.value)}
-              placeholder="e.g. per person"
+              placeholder={"Ex-Pune: ₹12,000\nEx-Mumbai: ₹13,000\nEx-Nashik: ₹12,500"}
+              style={{ resize: "vertical" }}
             />
           </label>
         </div>
