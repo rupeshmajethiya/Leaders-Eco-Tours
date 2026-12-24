@@ -26,7 +26,7 @@ export type CampUiSettings = {
 
 export const DEFAULT_CAMP_SETTINGS: CampUiSettings = {
   navLabel: "Programs",
-  sectionHeading: "Our Programs",
+  sectionHeading: "Summer Camps 2027",
   sectionIntro:
     "Explore camps across four outdoor pathways — from first adventures for juniors to trekking and special group journeys.",
   categoryTitleSuffix: "Leaders Eco Tours",
