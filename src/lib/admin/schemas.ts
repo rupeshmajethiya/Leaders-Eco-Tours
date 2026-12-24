@@ -3,8 +3,9 @@ import {
   navigationItemsSchema,
   navigationLabelsSchema
 } from "../content/navigation.ts";
+import { heroSettingsSchema } from "../content/hero-settings.ts";
 
-export { navigationItemsSchema, navigationLabelsSchema };
+export { heroSettingsSchema, navigationItemsSchema, navigationLabelsSchema };
 
 export const contentStatusSchema = z.enum(["draft", "published", "archived"]);
 

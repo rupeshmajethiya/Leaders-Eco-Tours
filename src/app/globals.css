@@ -303,6 +303,19 @@ h3 {
   object-position: center 40%;
 }
 
+.hero-photo-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-custom-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .hero-media .hero-mobile-art { display: none; }
 
 .hero-sky-scrim {
