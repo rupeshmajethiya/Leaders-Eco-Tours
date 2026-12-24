@@ -12,6 +12,7 @@ import {
   mediaMetaSchema,
   programmeInputSchema,
   settingsBrandSchema,
+  settingsNavigationSchema,
   settingsSafetySchema,
   settingsSocialsSchema,
   siteSettingsSchema
@@ -413,27 +414,43 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
   }));
 
   const writeDb = createSupabaseAdminClient() ?? supabase;
-  const { error } = await writeDb.from("site_settings").upsert(
-    {
-      id: 1,
-      name: s.name,
-      tagline: s.tagline,
-      hero_line: s.hero_line,
-      phone: s.phone,
-      phone_href: s.phone_href,
-      whatsapp: s.whatsapp,
-      email: s.email,
-      address: s.address,
-      social_links: {
-        instagram: s.social_instagram,
-        facebook: s.social_facebook,
-        youtube: s.social_youtube
-      },
-      safety_points,
-      updated_at: new Date().toISOString()
+  const upsertPayload: Record<string, unknown> = {
+    id: 1,
+    name: s.name,
+    tagline: s.tagline,
+    hero_line: s.hero_line,
+    phone: s.phone,
+    phone_href: s.phone_href,
+    whatsapp: s.whatsapp,
+    email: s.email,
+    address: s.address,
+    social_links: {
+      instagram: s.social_instagram,
+      facebook: s.social_facebook,
+      youtube: s.social_youtube
     },
-    { onConflict: "id" }
-  );
+    safety_points,
+    updated_at: new Date().toISOString()
+  };
+
+  if (s.navigation_labels) {
+    const { data: current } = await supabase
+      .from("site_settings")
+      .select("camp_settings")
+      .eq("id", 1)
+      .maybeSingle();
+    const existingCampSettings =
+      current?.camp_settings && typeof current.camp_settings === "object"
+        ? (current.camp_settings as Record<string, unknown>)
+        : {};
+    upsertPayload.navigation_labels = s.navigation_labels;
+    upsertPayload.camp_settings = {
+      ...existingCampSettings,
+      navLabel: s.navigation_labels.programs
+    };
+  }
+
+  const { error } = await writeDb.from("site_settings").upsert(upsertPayload, { onConflict: "id" });
   if (error) return { ok: false, message: `Save failed: ${error.message}` };
 
   await logAudit({ actorEmail: session.email, action: "settings.update", entityType: "site_settings", entityId: "1" });
@@ -442,7 +459,7 @@ export async function saveSettingsAction(payload: unknown): Promise<ActionState>
 }
 
 export async function saveSettingsSectionAction(
-  section: "brand" | "socials" | "safety",
+  section: "brand" | "socials" | "safety" | "navigation",
   payload: unknown
 ): Promise<ActionState> {
   const { session, supabase } = await getAuthedDb("owner");
@@ -455,7 +472,7 @@ export async function saveSettingsSectionAction(
     .eq("id", 1)
     .maybeSingle();
 
-  const base = {
+  const base: Record<string, unknown> = {
     id: 1,
     name: (current?.name as string) || "LEADERS ECO TOURS",
     tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
@@ -490,6 +507,20 @@ export async function saveSettingsSectionAction(
       facebook: parsed.data.social_facebook,
       youtube: parsed.data.social_youtube
     };
+  } else if (section === "navigation") {
+    const parsed = settingsNavigationSchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Navigation menu labels cannot be blank." };
+    }
+    const existingCampSettings =
+      current?.camp_settings && typeof current.camp_settings === "object"
+        ? (current.camp_settings as Record<string, unknown>)
+        : {};
+    base.navigation_labels = parsed.data.navigation_labels;
+    base.camp_settings = {
+      ...existingCampSettings,
+      navLabel: parsed.data.navigation_labels.programs
+    };
   } else {
     const parsed = settingsSafetySchema.safeParse(payload);
     if (!parsed.success) {
@@ -521,6 +552,8 @@ export async function saveSettingsSectionAction(
       ? "Brand & contact details"
       : section === "socials"
       ? "Social links"
+      : section === "navigation"
+      ? "Website navigation"
       : "Safety points";
   return { ok: true, message: `${label} saved and live on the website.` };
 }

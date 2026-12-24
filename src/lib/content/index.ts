@@ -17,6 +17,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { CONTENT_TAGS } from "@/lib/admin/audit";
 import { mergeCampSettings } from "@/lib/camps/defaults";
+import { mergeNavigationLabels } from "@/lib/content/navigation";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -44,6 +45,7 @@ type DbSettingsRow = {
   social_links: Record<string, string> | null;
   safety_points: SafetyItem[] | null;
   camp_settings: unknown;
+  navigation_labels?: unknown;
 };
 
 type DbProgrammeRow = {
@@ -111,10 +113,23 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
-  if (error || !data) return null;
+  if (error) {
+    // Graceful fallback before the navigation_labels migration is applied.
+    const isMissingColumn =
+      error.code === "42703" || error.message.includes("navigation_labels");
+    if (!isMissingColumn) return null;
+    const fallback = await db
+      .from("site_settings")
+      .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings")
+      .eq("id", 1)
+      .maybeSingle<DbSettingsRow>();
+    if (fallback.error || !fallback.data) return null;
+    return fallback.data;
+  }
+  if (!data) return null;
   return data;
 }
 
@@ -252,6 +267,13 @@ export async function getSiteSettings() {
   if (!row) return staticSite;
   const socials = row.social_links ?? {};
   const campSettings = mergeCampSettings(row.camp_settings);
+  const navLabels = mergeNavigationLabels(row.navigation_labels, campSettings.navLabel);
+  const navLabelByHref: Record<string, string> = {
+    "/camps": navLabels.programs,
+    "/destinations": navLabels.destinations,
+    "#safety": navLabels.safety,
+    "#contact": navLabels.contact
+  };
   return {
     ...staticSite,
     name: row.name || staticSite.name,
@@ -262,9 +284,11 @@ export async function getSiteSettings() {
     whatsapp: row.whatsapp || staticSite.whatsapp,
     email: row.email || staticSite.email,
     address: row.address ?? staticSite.address,
-    navigation: staticSite.navigation.map((item) =>
-      item.href === "/camps" ? { ...item, label: campSettings.navLabel } : item
-    ),
+    navigation: staticSite.navigation.map((item) => ({
+      ...item,
+      label: navLabelByHref[item.href] ?? item.label
+    })),
+    enquire: navLabels.enquire,
     socialLinks: {
       instagram: socials.instagram ?? "",
       facebook: socials.facebook ?? "",

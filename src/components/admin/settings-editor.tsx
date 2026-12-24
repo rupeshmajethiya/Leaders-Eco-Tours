@@ -6,6 +6,7 @@ import {
   saveSettingsSectionAction,
   type ActionState
 } from "@/app/admin/actions";
+import type { NavigationLabels } from "@/lib/content/navigation";
 
 export type SafetyPointModel = {
   id: string;
@@ -26,7 +27,16 @@ export type SettingsModel = {
   social_facebook: string;
   social_youtube: string;
   safety_points: SafetyPointModel[];
+  navigation_labels: NavigationLabels;
 };
+
+const NAV_FIELDS: Array<{ key: keyof NavigationLabels; label: string; hint: string }> = [
+  { key: "programs", label: "Programs", hint: "Links to /camps" },
+  { key: "destinations", label: "Destinations", hint: "Links to /destinations" },
+  { key: "safety", label: "Safety", hint: "Links to /#safety" },
+  { key: "contact", label: "Contact", hint: "Links to /#contact" },
+  { key: "enquire", label: "Enquire Now", hint: "Header button linking to /#contact" }
+];
 
 export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   const router = useRouter();
@@ -36,6 +46,7 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   const [allMsg, setAllMsg] = useState<ActionState | null>(null);
   const [brandMsg, setBrandMsg] = useState<ActionState | null>(null);
   const [socialsMsg, setSocialsMsg] = useState<ActionState | null>(null);
+  const [navMsg, setNavMsg] = useState<ActionState | null>(null);
   const [safetyMsg, setSafetyMsg] = useState<ActionState | null>(null);
 
   const [pendingKey, setPendingKey] = useState<string | null>(null);
@@ -45,6 +56,29 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
     setForm((prev) => ({ ...prev, ...patch }));
     setDirty(true);
     setAllMsg(null);
+  };
+
+  const patchNavLabel = (key: keyof NavigationLabels, value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      navigation_labels: { ...prev.navigation_labels, [key]: value }
+    }));
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const validateNavLabels = (): string | null => {
+    for (const field of NAV_FIELDS) {
+      const value = form.navigation_labels[field.key].trim();
+      if (!value) {
+        return `${field.label} menu label cannot be blank.`;
+      }
+      if (value.length > 40) {
+        return `${field.label} menu label must be 40 characters or fewer.`;
+      }
+    }
+    return null;
   };
 
   const updatePoint = (idx: number, patch: Partial<SafetyPointModel>) => {
@@ -57,7 +91,14 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
     setAllMsg(null);
   };
 
-  const saveSection = (section: "brand" | "socials" | "safety") => {
+  const saveSection = (section: "brand" | "socials" | "safety" | "navigation") => {
+    if (section === "navigation") {
+      const validationError = validateNavLabels();
+      if (validationError) {
+        setNavMsg({ ok: false, message: validationError });
+        return;
+      }
+    }
     setPendingKey(section);
     startTransition(async () => {
       try {
@@ -79,11 +120,22 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
                 social_facebook: form.social_facebook,
                 social_youtube: form.social_youtube
               }
+            : section === "navigation"
+            ? {
+                navigation_labels: {
+                  programs: form.navigation_labels.programs.trim(),
+                  destinations: form.navigation_labels.destinations.trim(),
+                  safety: form.navigation_labels.safety.trim(),
+                  contact: form.navigation_labels.contact.trim(),
+                  enquire: form.navigation_labels.enquire.trim()
+                }
+              }
             : { safety_points: form.safety_points };
 
         const res = await saveSettingsSectionAction(section, payload);
         if (section === "brand") setBrandMsg(res);
         if (section === "socials") setSocialsMsg(res);
+        if (section === "navigation") setNavMsg(res);
         if (section === "safety") setSafetyMsg(res);
         if (res.ok) {
           setDirty(false);
@@ -96,6 +148,7 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
         };
         if (section === "brand") setBrandMsg(fail);
         if (section === "socials") setSocialsMsg(fail);
+        if (section === "navigation") setNavMsg(fail);
         if (section === "safety") setSafetyMsg(fail);
       } finally {
         setPendingKey(null);
@@ -104,6 +157,12 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   };
 
   const handleSaveAll = () => {
+    const validationError = validateNavLabels();
+    if (validationError) {
+      setNavMsg({ ok: false, message: validationError });
+      setAllMsg({ ok: false, message: validationError });
+      return;
+    }
     setPendingKey("all");
     startTransition(async () => {
       try {
@@ -153,6 +212,47 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
           {allMsg.message}
         </p>
       )}
+
+      {/* Section: Manage Website Navigation */}
+      <section className="admin-panel" id="section-navigation">
+        <div className="admin-panel-head">
+          <h2>Manage Website Navigation</h2>
+          <button
+            type="button"
+            className="admin-mini-btn is-primary"
+            onClick={() => saveSection("navigation")}
+            disabled={isBusy}
+          >
+            {pendingKey === "navigation" ? "Saving…" : "Save Changes"}
+          </button>
+        </div>
+
+        <div className="admin-form-grid">
+          {NAV_FIELDS.map((field) => {
+            const value = form.navigation_labels[field.key];
+            const isBlank = value.trim().length === 0;
+            return (
+              <label key={field.key}>
+                {field.label} ({field.hint})
+                <input
+                  type="text"
+                  maxLength={40}
+                  required
+                  aria-invalid={isBlank}
+                  value={value}
+                  onChange={(e) => patchNavLabel(field.key, e.target.value)}
+                />
+              </label>
+            );
+          })}
+        </div>
+
+        {navMsg && (
+          <p className={navMsg.ok ? "admin-success" : "admin-error"} role="status">
+            {navMsg.message}
+          </p>
+        )}
+      </section>
 
       {/* Section 1: Brand & contact details */}
       <section className="admin-panel" id="section-brand">

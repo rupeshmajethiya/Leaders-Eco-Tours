@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { navigationLabelsSchema } from "../content/navigation.ts";
+
+export { navigationLabelsSchema };
 
 export const contentStatusSchema = z.enum(["draft", "published", "archived"]);
 
@@ -113,6 +116,11 @@ export const settingsSafetySchema = z.object({
   safety_points: z.array(safetyPointSchema).max(20).default([])
 });
 
+export const settingsNavigationSchema = z.object({
+  navigation_labels: navigationLabelsSchema
+});
+
 export const siteSettingsSchema = settingsBrandSchema
   .merge(settingsSocialsSchema)
-  .merge(settingsSafetySchema);
+  .merge(settingsSafetySchema)
+  .merge(settingsNavigationSchema.partial());

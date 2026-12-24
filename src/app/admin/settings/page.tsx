@@ -4,6 +4,8 @@ import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
+import { mergeNavigationLabels } from "@/lib/content/navigation";
+import { mergeCampSettings } from "@/lib/camps/defaults";
 import "../admin.css";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,8 @@ export default async function AdminSettingsPage() {
     : { data: null };
 
   const socials = (data?.social_links as Record<string, string> | null) ?? {};
+  const campSettings = mergeCampSettings(data?.camp_settings);
+  const navigationLabels = mergeNavigationLabels(data?.navigation_labels, campSettings.navLabel);
   const safetyPoints = Array.isArray(data?.safety_points) && data.safety_points.length > 0
     ? data.safety_points.map((pt: { id: string; text: string; placement: "safety" | "parent" }) => ({
         id: pt.id,
@@ -41,7 +45,8 @@ export default async function AdminSettingsPage() {
     social_instagram: socials.instagram ?? "",
     social_facebook: socials.facebook ?? "",
     social_youtube: socials.youtube ?? "",
-    safety_points: safetyPoints
+    safety_points: safetyPoints,
+    navigation_labels: navigationLabels
   };
 
   return (
