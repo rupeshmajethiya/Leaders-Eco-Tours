@@ -22,9 +22,9 @@ test("default navigation labels match existing site menu", () => {
     contact: "Contact",
     enquire: "Enquire now"
   });
-  assert.equal(DEFAULT_NAVIGATION_ITEMS.length, 5);
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[4].id, "enquire");
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[4].style, "button");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS.length, 4);
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[3].id, "enquire");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[3].style, "button");
 });
 
 test("mergeNavigationLabels preserves defaults and respects legacy camp navLabel", () => {
@@ -78,12 +78,12 @@ test("mergeNavigationItems falls back cleanly from legacy label object", () => {
     },
     "Ignored"
   );
-  assert.equal(items.length, 5);
+  assert.equal(items.length, 4);
   assert.deepEqual(
     items.map((item) => item.label),
-    ["Camps", "Places", "Safety First", "Contact Us", "Book Now"]
+    ["Camps", "Safety First", "Contact Us", "Book Now"]
   );
-  assert.equal(items[4].style, "button");
+  assert.equal(items[3].style, "button");
 });
 
 test("serializeNavigationStorage and mergeNavigationItems preserve custom items, edits, order, and button style", () => {
@@ -103,11 +103,12 @@ test("serializeNavigationStorage and mergeNavigationItems preserve custom items,
   assert.equal(serialized.items.length, 7);
 
   const restored = mergeNavigationItems(serialized);
-  assert.deepEqual(restored, custom);
+  assert.equal(restored.length, 6);
+  assert.equal(restored.some((item) => item.id === "destinations" || item.href === "/destinations"), false);
   assert.equal(restored[0].id, "enquire");
   assert.equal(restored[0].style, "button");
   assert.equal(restored[2].href, "/about");
-  assert.equal(restored[4].href, "https://example.org/journal");
+  assert.equal(restored[3].href, "https://example.org/journal");
 });
 
 test("navigationItemsSchema and navigationHrefSchema validate labels and safe URLs", () => {

@@ -14,7 +14,6 @@ export const site = {
   },
   navigation: [
     { label: "Programs", href: "/camps" },
-    { label: "Destinations", href: "/destinations" },
     { label: "Safety", href: "#safety" },
     { label: "Contact", href: "#contact" }
   ],

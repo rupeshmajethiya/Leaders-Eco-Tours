@@ -52,9 +52,6 @@ export async function AdminShell({
             <Link href="/admin/camps/settings" className={active === "camp-settings" ? "is-active" : undefined}>
               Camp labels
             </Link>
-            <Link href="/admin/destinations" className={active === "destinations" ? "is-active" : undefined}>
-              Destinations
-            </Link>
             <Link href="/admin/pages" className={active === "pages" ? "is-active" : undefined}>
               Pages
             </Link>

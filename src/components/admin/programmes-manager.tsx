@@ -6,7 +6,7 @@ import {
   softDeleteProgrammeAction,
   type ActionState
 } from "@/app/admin/actions";
-import type { MediaOption } from "./destination-editor";
+import type { MediaOption } from "./media-option";
 import { FormattedTextarea } from "./formatted-textarea";
 
 export type ProgRow = {

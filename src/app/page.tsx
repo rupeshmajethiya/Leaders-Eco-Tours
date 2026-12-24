@@ -10,7 +10,6 @@ import {
   getEnquiryCopy
 } from "@/lib/content";
 import { Hero } from "@/components/hero";
-import { DestinationTrail } from "@/components/destination-trail";
 import { CategoryCards } from "@/components/camps/category-cards";
 import {
   Introduction,
@@ -59,7 +58,6 @@ export default async function Home() {
         intro={campSettings.sectionIntro}
         sectionId="camps"
       />
-      <DestinationTrail destinations={destinations} site={site} />
       <WhySection copy={copy} />
       <SafetySection copy={copy} safety={safety} />
       <ParentSection copy={copy} safety={safety} />

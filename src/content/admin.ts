@@ -82,7 +82,6 @@ export const adminCopy = {
     { id: "camps", label: "Camps", href: "/admin/camps", stage: "Live", ownerOnly: false, note: "Create, edit, duplicate, upload PDF itineraries, assign categories, and publish camps" },
     { id: "camp-categories", label: "Categories", href: "/admin/camp-categories", stage: "Live", ownerOnly: false, note: "Add, rename, reorder, hide, or delete camp categories and order camps inside each" },
     { id: "camp-settings", label: "Camp labels", href: "/admin/camps/settings", stage: "Live", ownerOnly: false, note: "Edit nav label, home section heading, empty states, and detail page labels" },
-    { id: "destinations", label: "Destinations", href: "/admin/destinations", stage: "Live", ownerOnly: false, note: "Create, edit, reorder, publish, and itineraries" },
     { id: "departures", label: "Departures", href: "/admin/departures", stage: "Live", ownerOnly: true, note: "Dates, prices, seats, and booking status" },
     { id: "pages", label: "Pages", href: "/admin/pages", stage: "Live", ownerOnly: false, note: "Block-based pages (draft, preview, publish)" },
     { id: "media", label: "Media", href: "/admin/media", stage: "Live", ownerOnly: false, note: "Upload, alt text, credits, and consent confirmation" },

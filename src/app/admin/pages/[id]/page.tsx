@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin-shell";
 import { PageEditor, type PageEditModel } from "@/components/admin/page-editor";
-import type { MediaOption } from "@/components/admin/destination-editor";
+import type { MediaOption } from "@/components/admin/media-option";
 import type { PageBlock } from "@/lib/admin/page-blocks";
 import "../../admin.css";
 

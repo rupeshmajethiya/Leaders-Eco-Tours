@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { archivePageAction, savePageAction } from "@/app/admin/stage3-actions";
 import type { ActionState } from "@/app/admin/actions";
 import type { PageBlock } from "@/lib/admin/page-blocks";
-import type { MediaOption } from "./destination-editor";
+import type { MediaOption } from "./media-option";
 
 export type PageEditModel = {
   id?: string;
