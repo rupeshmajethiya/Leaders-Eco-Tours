@@ -24,10 +24,12 @@ export type CampListRow = {
 
 export function CampsList({
   camps,
-  allCategories
+  allCategories,
+  loadError
 }: {
   camps: CampListRow[];
   allCategories: Array<{ id: string; name: string }>;
+  loadError?: string;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -133,6 +135,12 @@ export function CampsList({
           + New camp
         </Link>
       </div>
+
+      {loadError && (
+        <p className="admin-error" role="alert">
+          Could not load camps from database: {loadError}
+        </p>
+      )}
 
       {orphanPublished.length > 0 && (
         <p className="admin-warning-box" role="alert">

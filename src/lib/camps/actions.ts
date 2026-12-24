@@ -23,7 +23,10 @@ async function getAuthedDb() {
   const session = await requireAdmin("editor");
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new Error("Supabase not configured.");
-  return { session, supabase };
+  // Use service-role client after server-side allowlist verification so
+  // authenticated admins are never blocked by RLS quirks, matching src/app/admin/actions.ts.
+  const db = createSupabaseAdminClient() ?? supabase;
+  return { session, supabase: db };
 }
 
 function isSafePdfPath(path: string): boolean {
@@ -201,15 +204,18 @@ export async function saveCategoryAction(payload: unknown): Promise<CampActionRe
       .filter((cid) => !keepSet.has(cid));
 
     if (toRemove.length > 0) {
-      await supabase
+      const { error: rmErr } = await supabase
         .from("camp_category_links")
         .delete()
         .eq("category_id", recordId)
         .in("camp_id", toRemove);
+      if (rmErr) {
+        return { ok: false, id: recordId, message: `Category saved, but could not remove old camp links: ${rmErr.message}` };
+      }
     }
 
     if (uniqueOrdered.length > 0) {
-      await supabase.from("camp_category_links").upsert(
+      const { error: upsertErr } = await supabase.from("camp_category_links").upsert(
         uniqueOrdered.map((campId, index) => ({
           camp_id: campId,
           category_id: recordId!,
@@ -217,6 +223,9 @@ export async function saveCategoryAction(payload: unknown): Promise<CampActionRe
         })),
         { onConflict: "camp_id,category_id" }
       );
+      if (upsertErr) {
+        return { ok: false, id: recordId, message: `Category saved, but could not save camp links: ${upsertErr.message}` };
+      }
     }
   }
 
@@ -487,10 +496,18 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
   }
 
   // Sync many-to-many category links while preserving existing sort_order per category!
-  const { data: existingLinks } = await supabase
+  const { data: existingLinks, error: linksReadErr } = await supabase
     .from("camp_category_links")
     .select("category_id, sort_order")
     .eq("camp_id", recordId);
+
+  if (linksReadErr) {
+    return {
+      ok: false,
+      id: recordId,
+      message: `Camp "${d.name}" was saved, but existing category links could not be read: ${linksReadErr.message}`
+    };
+  }
 
   const existingOrder = new Map<string, number>();
   for (const l of existingLinks ?? []) {
@@ -499,11 +516,18 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
 
   const removeCats = Array.from(existingOrder.keys()).filter((cid) => !uniqueCatIds.includes(cid));
   if (removeCats.length > 0) {
-    await supabase
+    const { error: rmLinksErr } = await supabase
       .from("camp_category_links")
       .delete()
       .eq("camp_id", recordId)
       .in("category_id", removeCats);
+    if (rmLinksErr) {
+      return {
+        ok: false,
+        id: recordId,
+        message: `Camp "${d.name}" was saved, but old category links could not be removed: ${rmLinksErr.message}`
+      };
+    }
   }
 
   if (uniqueCatIds.length > 0) {
@@ -527,14 +551,23 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
         });
       }
     }
-    await supabase
+    const { error: upsertLinksErr } = await supabase
       .from("camp_category_links")
       .upsert(rowsToUpsert, { onConflict: "camp_id,category_id" });
+    if (upsertLinksErr) {
+      return {
+        ok: false,
+        id: recordId,
+        message: `Camp "${d.name}" was saved, but assigning its categories failed: ${upsertLinksErr.message}`
+      };
+    }
   }
 
   // Check whether this published camp is reachable under at least one visible category
   let warning: string | undefined;
-  if (d.status === "published") {
+  if (d.status === "draft") {
+    warning = "Saved as a Draft — it is visible in the Admin Panel, but hidden from the public website until you change Status to Published.";
+  } else if (d.status === "published") {
     if (uniqueCatIds.length === 0) {
       warning = "This camp is published, but it has no category ticked — it cannot be opened publicly until you add it to a visible category.";
     } else {
@@ -623,13 +656,20 @@ export async function duplicateCampAction(id: string): Promise<CampActionResult>
   }
 
   if (srcLinks && srcLinks.length > 0) {
-    await supabase.from("camp_category_links").insert(
+    const { error: dupLinkErr } = await supabase.from("camp_category_links").insert(
       srcLinks.map((l) => ({
         camp_id: copy.id,
         category_id: l.category_id,
         sort_order: l.sort_order + 1
       }))
     );
+    if (dupLinkErr) {
+      return {
+        ok: false,
+        id: copy.id as string,
+        message: `Camp duplicated, but copying category links failed: ${dupLinkErr.message}`
+      };
+    }
   }
 
   await logAudit({

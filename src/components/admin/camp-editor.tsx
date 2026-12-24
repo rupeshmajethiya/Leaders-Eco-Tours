@@ -218,27 +218,34 @@ export function CampEditor({
   function handleSave() {
     setFeedback(null);
     startTransition(async () => {
-      const result = await saveCampAction({
-        ...form,
-        highlights: fromLines(highlightsText),
-        inclusions: fromLines(inclusionsText),
-        exclusions: fromLines(exclusionsText),
-        things_to_carry: fromLines(carryText),
-        hero_media_id: form.hero_media_id || null,
-        canonical_category_id: form.canonical_category_id || null
-      });
-      setFeedback({
-        ok: result.ok,
-        message: result.message,
-        warning: result.warning
-      });
-      if (result.ok) {
-        setDirty(false);
-        if (!form.id && result.id) {
-          router.replace(`/admin/camps/${result.id}`);
-        } else {
-          router.refresh();
+      try {
+        const result = await saveCampAction({
+          ...form,
+          highlights: fromLines(highlightsText),
+          inclusions: fromLines(inclusionsText),
+          exclusions: fromLines(exclusionsText),
+          things_to_carry: fromLines(carryText),
+          hero_media_id: form.hero_media_id || null,
+          canonical_category_id: form.canonical_category_id || null
+        });
+        setFeedback({
+          ok: result.ok,
+          message: result.message,
+          warning: result.warning
+        });
+        if (result.ok) {
+          setDirty(false);
+          if (!form.id && result.id) {
+            router.replace(`/admin/camps/${result.id}`);
+          } else {
+            router.refresh();
+          }
         }
+      } catch (err) {
+        setFeedback({
+          ok: false,
+          message: err instanceof Error ? err.message : "Could not save camp right now."
+        });
       }
     });
   }

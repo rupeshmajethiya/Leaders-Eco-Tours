@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { AdminShell } from "@/components/admin-shell";
 import {
@@ -50,17 +51,18 @@ export default async function AdminCampEditPage({
   const { id } = await params;
   const session = await requireAdmin("editor");
   const supabase = await createSupabaseServerClient();
+  const db = createSupabaseAdminClient() ?? supabase;
 
   const isNew = id === "new";
 
-  const [{ data: catRows }, { data: mediaRows }] = supabase
+  const [{ data: catRows }, { data: mediaRows }] = db
     ? await Promise.all([
-        supabase
+        db
           .from("camp_categories")
           .select("id, name, slug, visible")
           .is("deleted_at", null)
           .order("sort_order", { ascending: true }),
-        supabase
+        db
           .from("media")
           .select("id, alt, path, consent_confirmed")
           .is("deleted_at", null)
@@ -78,15 +80,15 @@ export default async function AdminCampEditPage({
   );
 
   let initial = EMPTY_CAMP;
-  if (!isNew && supabase) {
+  if (!isNew && db) {
     const [{ data: row }, { data: links }] = await Promise.all([
-      supabase
+      db
         .from("camps")
         .select("*")
         .eq("id", id)
         .is("deleted_at", null)
         .maybeSingle(),
-      supabase
+      db
         .from("camp_category_links")
         .select("category_id")
         .eq("camp_id", id)

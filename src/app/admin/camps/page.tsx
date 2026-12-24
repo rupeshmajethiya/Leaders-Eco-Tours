@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AdminShell } from "@/components/admin-shell";
 import { CampsList, type CampListRow } from "@/components/admin/camps-list";
 import "../admin.css";
@@ -9,22 +10,37 @@ export const dynamic = "force-dynamic";
 export default async function AdminCampsPage() {
   const session = await requireAdmin("editor");
   const supabase = await createSupabaseServerClient();
+  const db = createSupabaseAdminClient() ?? supabase;
 
-  const [{ data: campRows }, { data: catRows }, { data: linkRows }] = supabase
+  const [campsRes, catsRes, linksRes] = db
     ? await Promise.all([
-        supabase
+        db
           .from("camps")
           .select("id, name, slug, location, price_paise, status, is_placeholder, itinerary_pdf_path, canonical_category_id")
           .is("deleted_at", null)
           .order("updated_at", { ascending: false }),
-        supabase
+        db
           .from("camp_categories")
           .select("id, name, slug, visible, sort_order")
           .is("deleted_at", null)
           .order("sort_order", { ascending: true }),
-        supabase.from("camp_category_links").select("camp_id, category_id")
+        db.from("camp_category_links").select("camp_id, category_id")
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [
+        { data: [], error: null },
+        { data: [], error: null },
+        { data: [], error: null }
+      ];
+
+  const loadError =
+    campsRes.error?.message ||
+    catsRes.error?.message ||
+    linksRes.error?.message ||
+    undefined;
+
+  const campRows = campsRes.data;
+  const catRows = catsRes.data;
+  const linkRows = linksRes.data;
 
   const catMap = new Map(
     (catRows ?? []).map((c) => [
@@ -75,6 +91,7 @@ export default async function AdminCampsPage() {
     <AdminShell session={session} active="camps" title="Camps">
       <CampsList
         camps={camps}
+        loadError={loadError}
         allCategories={(catRows ?? []).map((c) => ({
           id: c.id as string,
           name: c.name as string
