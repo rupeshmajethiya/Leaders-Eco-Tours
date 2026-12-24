@@ -14,20 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CampsIndexPage() {
-  const [settings, categories] = await Promise.all([
-    getCampUiSettings(),
-    getVisibleCategories()
-  ]);
+  const categories = await getVisibleCategories();
 
   return (
     <main id="main" className="camps-index-page">
-      <div className="camps-index-spacer" />
-      <CategoryCards
-        categories={categories}
-        heading={settings.sectionHeading}
-        intro={settings.sectionIntro}
-        sectionId="all-camps"
-      />
+      <CategoryCards categories={categories} sectionId="all-camps" />
     </main>
   );
 }

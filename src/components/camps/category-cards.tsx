@@ -9,7 +9,7 @@ export function CategoryCards({
   sectionId = "camps"
 }: {
   categories: PublicCampCategory[];
-  heading: string;
+  heading?: string;
   intro?: string;
   sectionId?: string;
 }) {
@@ -28,14 +28,16 @@ export function CategoryCards({
   return (
     <section id={sectionId} className="programmes-section section-space">
       <div className="container">
-        <div className="programmes-header">
-          <h2 className="display-h2">{heading}</h2>
-          {intro ? (
-            <p className="illustrative-note">
-              <FormattedText text={intro} />
-            </p>
-          ) : null}
-        </div>
+        {heading || intro ? (
+          <div className="programmes-header">
+            {heading ? <h2 className="display-h2">{heading}</h2> : null}
+            {intro ? (
+              <p className="illustrative-note">
+                <FormattedText text={intro} />
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {count === 0 ? (
           <div className="camp-empty-state">
