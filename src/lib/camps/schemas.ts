@@ -66,7 +66,7 @@ export const campInputSchema = z.object({
   dates: z.string().trim().max(1000).default(""),
   age_group: z.string().trim().max(120).default(""),
   difficulty: z.string().trim().max(80).default(""),
-  highlights: z.array(z.string().trim().min(1).max(300)).max(40).default([]),
+  highlights: z.array(z.string().trim().min(1).max(1000)).max(120).default([]),
   inclusions: z.array(z.string().trim().min(1).max(300)).max(40).default([]),
   exclusions: z.array(z.string().trim().min(1).max(300)).max(40).default([]),
   things_to_carry: z.array(z.string().trim().min(1).max(300)).max(50).default([]),

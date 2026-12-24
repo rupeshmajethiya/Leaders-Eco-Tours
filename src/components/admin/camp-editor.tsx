@@ -556,14 +556,16 @@ export function CampEditor({
         <h2>Lists (one item per line — leave blank to hide)</h2>
         <div className="admin-form-grid">
           <label className="admin-full">
-            Highlights
+            Highlights / Itinerary (start each day with &ldquo;Day 1:&rdquo;, &ldquo;Day 2:&rdquo;, etc. — extra lines stay grouped under that day)
             <textarea
-              rows={4}
+              rows={6}
               value={highlightsText}
               onChange={(e) => {
                 setHighlightsText(e.target.value);
                 setDirty(true);
               }}
+              placeholder={"Day 1: Arrival at camp & orientation\nEvening campfire and ice-breaker games\nDay 2: Morning nature trail & waterfall trek\nAfternoon team-building activities"}
+              style={{ resize: "vertical" }}
             />
           </label>
           <label>

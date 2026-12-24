@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FormattedText } from "@/components/formatted-text";
 import { CampGallery } from "@/components/camps/camp-gallery";
+import { groupItineraryDays } from "@/lib/camps/itinerary";
 import { formatRupees } from "@/lib/camps/schemas";
 import type { CampUiSettings } from "@/lib/camps/defaults";
 import type { PublicCampDetail } from "@/lib/camps/queries";
@@ -129,15 +130,36 @@ export function CampDetailView({
             </section>
           ) : null}
 
-          {/* Highlights */}
+          {/* Itinerary / Highlights table */}
           {camp.highlights.length > 0 && (
             <section className="camp-detail-block">
               <h2 className="camp-detail-h2">{L.highlights}</h2>
-              <ul className="camp-checklist">
-                {camp.highlights.map((item, idx) => (
-                  <li key={`${idx}-${item}`}>{item}</li>
-                ))}
-              </ul>
+              <div className="camp-itinerary-table-wrap">
+                <table className="camp-itinerary-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="camp-itinerary-day-col">Day</th>
+                      <th scope="col" className="camp-itinerary-activities-col">Activities / Schedule</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groupItineraryDays(camp.highlights).map((row, idx) => (
+                      <tr key={`${row.day}-${idx}`}>
+                        <th scope="row" className="camp-itinerary-day-cell">
+                          {row.day}
+                        </th>
+                        <td className="camp-itinerary-activities-cell">
+                          {row.activities.map((activity, actIdx) => (
+                            <div key={`${actIdx}-${activity}`} className="camp-itinerary-activity">
+                              {activity}
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 
