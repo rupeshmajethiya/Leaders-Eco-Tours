@@ -3574,10 +3574,6 @@ h3 {
   color: #365246;
   font-size: 0.98rem;
   line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .camp-cat-foot {
@@ -3792,10 +3788,6 @@ h3 {
   color: #365246;
   font-size: 0.96rem;
   line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .camp-card-meta {
