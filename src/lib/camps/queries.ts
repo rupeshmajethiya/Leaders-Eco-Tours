@@ -49,6 +49,7 @@ export type PublicCampDetail = PublicCampSummary & {
   gallery: ResolvedMedia[];
   hasPdf: boolean;
   itineraryPdfName: string;
+  brochureDriveUrl: string;
   categories: Array<{ id: string; slug: string; name: string }>;
   canonicalCategoryId: string | null;
   seoTitle: string;
@@ -324,6 +325,7 @@ export async function resolvePublicCampPage(
     gallery: galleryIds.map((id) => mediaMap.get(id)).filter((m): m is ResolvedMedia => Boolean(m)),
     hasPdf: Boolean(row.itinerary_pdf_path),
     itineraryPdfName: (row.itinerary_pdf_name as string) || `${row.slug}-itinerary.pdf`,
+    brochureDriveUrl: (row.brochure_drive_url as string) ?? "",
     categories: visibleLinked.map((c) => ({ id: c.id, slug: c.slug, name: c.name })),
     canonicalCategoryId: canonicalCat?.id ?? null,
     canonicalCategorySlug: canonicalCat?.slug ?? finalCatSlug,

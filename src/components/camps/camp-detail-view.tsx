@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FormattedText } from "@/components/formatted-text";
 import { CampGallery } from "@/components/camps/camp-gallery";
 import { groupItineraryDays } from "@/lib/camps/itinerary";
-import { formatRupees } from "@/lib/camps/schemas";
+import { formatRupees, isValidGoogleDriveUrl } from "@/lib/camps/schemas";
 import type { CampUiSettings } from "@/lib/camps/defaults";
 import type { PublicCampDetail } from "@/lib/camps/queries";
 
@@ -236,6 +236,23 @@ export function CampDetailView({
                   <polyline points="9 15 12 18 15 15" />
                 </svg>
                 {L.downloadPdf}
+              </a>
+            )}
+
+            {camp.brochureDriveUrl && isValidGoogleDriveUrl(camp.brochureDriveUrl) && (
+              <a
+                href={camp.brochureDriveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="camp-pdf-btn"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="12" y1="18" x2="12" y2="12" />
+                  <polyline points="9 15 12 18 15 15" />
+                </svg>
+                Download Camp Brochure
               </a>
             )}
 

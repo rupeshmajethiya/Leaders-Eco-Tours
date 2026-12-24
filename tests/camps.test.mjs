@@ -8,7 +8,9 @@ import {
   formatRupees,
   pdfUploadSchema,
   campInputSchema,
-  categoryInputSchema
+  categoryInputSchema,
+  googleDriveUrlSchema,
+  isValidGoogleDriveUrl
 } from "../src/lib/camps/schemas.ts";
 import {
   resolveRedirectChain,
@@ -166,6 +168,18 @@ test("seed script keeps placeholder camps as draft and avoids inventing prices",
   assert.ok(seed.includes('status: "draft"'), "seeded placeholder camps must be draft");
   assert.ok(seed.includes("is_placeholder: true"), "seeded placeholder camps must be marked placeholder");
   assert.equal(/price_paise:\s*[1-9]/.test(seed), false, "seeded camps must not invent real prices");
+});
+
+test("googleDriveUrlSchema accepts valid Drive links and empty string, rejects unsafe/non-Drive URLs", () => {
+  assert.equal(googleDriveUrlSchema.safeParse("").success, true);
+  assert.equal(googleDriveUrlSchema.safeParse("https://drive.google.com/file/d/1abc123/view?usp=sharing").success, true);
+  assert.equal(googleDriveUrlSchema.safeParse("https://docs.google.com/document/d/1xyz/edit").success, true);
+  assert.equal(isValidGoogleDriveUrl("https://drive.google.com/drive/folders/abc"), true);
+
+  assert.equal(googleDriveUrlSchema.safeParse("http://drive.google.com/file/d/123").success, false);
+  assert.equal(googleDriveUrlSchema.safeParse("https://example.com/brochure.pdf").success, false);
+  assert.equal(googleDriveUrlSchema.safeParse("javascript:alert(1)").success, false);
+  assert.equal(isValidGoogleDriveUrl(""), false);
 });
 
 test("no client component exposes SUPABASE_SERVICE_ROLE_KEY", () => {

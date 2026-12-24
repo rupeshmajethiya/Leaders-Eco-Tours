@@ -90,6 +90,7 @@ export default async function AdminCampPreviewPage({
     gallery: galleryIds.map((gid) => mediaMap.get(gid)).filter((m): m is ResolvedMedia => Boolean(m)),
     hasPdf: Boolean(row.itinerary_pdf_path),
     itineraryPdfName: (row.itinerary_pdf_name as string) || `${row.slug}-itinerary.pdf`,
+    brochureDriveUrl: (row.brochure_drive_url as string) ?? "",
     categories: linkedCats.map((c) => ({ id: c.id, slug: c.slug, name: c.name })),
     canonicalCategoryId: (row.canonical_category_id as string) ?? linkedCats[0]?.id ?? null,
     canonicalCategorySlug: linkedCats[0]?.slug ?? "preview",

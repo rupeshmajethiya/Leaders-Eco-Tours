@@ -55,6 +55,29 @@ export const categoryInputSchema = z.object({
   seo_description: z.string().trim().max(320).default("")
 });
 
+const GOOGLE_DRIVE_HOSTS = new Set(["drive.google.com", "docs.google.com"]);
+
+export function isValidGoogleDriveUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && GOOGLE_DRIVE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export const googleDriveUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Google Drive link must be 500 characters or fewer.")
+  .refine(
+    (val) => val === "" || isValidGoogleDriveUrl(val),
+    "Enter a valid Google Drive sharing URL starting with https://drive.google.com/ or https://docs.google.com/ (or leave empty)."
+  )
+  .default("");
+
 export const campInputSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(2, "Camp name is required.").max(140),
@@ -76,6 +99,7 @@ export const campInputSchema = z.object({
   gallery_media_ids: z.array(z.string().trim().min(1).max(120)).max(24).default([]),
   itinerary_pdf_path: z.string().trim().max(300).default(""),
   itinerary_pdf_name: z.string().trim().max(200).default(""),
+  brochure_drive_url: googleDriveUrlSchema,
   category_ids: z.array(z.string().uuid()).default([]),
   canonical_category_id: z.string().uuid().nullable().optional(),
   is_placeholder: z.boolean().default(false),

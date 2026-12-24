@@ -43,6 +43,7 @@ export type CampEditorInitial = {
   gallery_media_ids: string[];
   itinerary_pdf_path: string;
   itinerary_pdf_name: string;
+  brochure_drive_url: string;
   category_ids: string[];
   canonical_category_id: string;
   is_placeholder: boolean;
@@ -732,6 +733,21 @@ export function CampEditor({
             </div>
           )}
           {pdfError && <p className="admin-error">{pdfError}</p>}
+        </div>
+
+        <div className="camp-admin-pdf-box">
+          <label className="admin-full">
+            Google Drive Brochure Link (Optional)
+            <input
+              type="url"
+              value={form.brochure_drive_url}
+              onChange={(e) => patch("brochure_drive_url", e.target.value)}
+              placeholder="https://drive.google.com/file/d/..."
+            />
+          </label>
+          <p className="admin-muted">
+            Paste a Google Drive sharing link to show a &ldquo;Download Camp Brochure&rdquo; button on this camp&apos;s page (opens in a new tab). Make sure the Drive file&apos;s sharing permission is set to &ldquo;Anyone with the link → Viewer&rdquo; so visitors can open it. Leave empty to hide the button.
+          </p>
         </div>
       </section>
 
