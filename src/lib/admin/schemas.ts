@@ -3,8 +3,9 @@ import {
   navigationItemsSchema,
   navigationLabelsSchema
 } from "../content/navigation.ts";
+import { whyChooseSchema } from "../content/why-choose.ts";
 
-export { navigationItemsSchema, navigationLabelsSchema };
+export { navigationItemsSchema, navigationLabelsSchema, whyChooseSchema };
 
 export const contentStatusSchema = z.enum(["draft", "published", "archived"]);
 

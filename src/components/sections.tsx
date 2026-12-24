@@ -257,7 +257,7 @@ export function WhySection({ copy }: { copy: Sections }) {
         </div>
         <ol className="why-grid">
           {copy.why.items.map((item, idx) => (
-            <li key={item} className="why-item">
+            <li key={`${idx}-${item}`} className="why-item">
               <span className="why-num" aria-hidden="true">
                 {String(idx + 1).padStart(2, "0")}
               </span>

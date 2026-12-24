@@ -3,10 +3,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
 import { HeroImageSetting } from "@/components/admin/hero-image-setting";
+import { WhyChooseSetting } from "@/components/admin/why-choose-setting";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
 import { heroImage as defaultHeroImage } from "@/content/imagery";
 import { mergeNavigationItems } from "@/lib/content/navigation";
+import { mergeWhyChoose } from "@/lib/content/why-choose";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { mergeCampSettings } from "@/lib/camps/defaults";
 import "../admin.css";
@@ -28,6 +30,7 @@ export default async function AdminSettingsPage() {
   const socials = (data?.social_links as Record<string, string> | null) ?? {};
   const campSettings = mergeCampSettings(data?.camp_settings);
   const navigationItems = mergeNavigationItems(data?.navigation_labels, campSettings.navLabel);
+  const whyChoose = mergeWhyChoose(data?.why_choose_settings);
   const heroMediaId =
     data?.hero_settings &&
     typeof data.hero_settings === "object" &&
@@ -81,6 +84,7 @@ export default async function AdminSettingsPage() {
           initialImageUrl={heroPreviewUrl}
           defaultImageUrl={defaultHeroImage.src}
         />
+        <WhyChooseSetting initial={whyChoose} />
         <SettingsEditor initial={initial} />
       </div>
     </AdminShell>

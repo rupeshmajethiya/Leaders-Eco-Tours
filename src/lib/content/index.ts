@@ -21,6 +21,7 @@ import {
   DEFAULT_NAVIGATION_ITEMS,
   mergeNavigationItems
 } from "@/lib/content/navigation";
+import { mergeWhyChoose } from "@/lib/content/why-choose";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -50,6 +51,7 @@ type DbSettingsRow = {
   camp_settings: unknown;
   navigation_labels?: unknown;
   hero_settings?: { mediaId?: string | null } | null;
+  why_choose_settings?: unknown;
 };
 
 type DbProgrammeRow = {
@@ -117,7 +119,7 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error) {
@@ -125,7 +127,8 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
     const isMissingColumn =
       error.code === "42703" ||
       error.message.includes("navigation_labels") ||
-      error.message.includes("hero_settings");
+      error.message.includes("hero_settings") ||
+      error.message.includes("why_choose_settings");
     if (!isMissingColumn) return null;
     const fallback = await db
       .from("site_settings")
@@ -381,6 +384,13 @@ export async function getImageCredits() {
 
 export async function getDestinationPageCopy() { return destinationPageCopy; }
 export async function getAdminCopy() { return adminCopy; }
-export async function getSections() { return sections; }
+export async function getSections() {
+  const row = await fetchSettingsRow();
+  const why = mergeWhyChoose(row?.why_choose_settings);
+  return {
+    ...sections,
+    why
+  };
+}
 export { getEnquiryCopy } from "./enquiry";
 export { getLaunchCopy } from "./launch";

@@ -16,7 +16,8 @@ import {
   settingsNavigationSchema,
   settingsSafetySchema,
   settingsSocialsSchema,
-  siteSettingsSchema
+  siteSettingsSchema,
+  whyChooseSchema
 } from "@/lib/admin/schemas";
 import {
   mergeNavigationItems,
@@ -635,5 +636,61 @@ export async function saveHeroBackgroundImageAction(payload: unknown): Promise<A
     message: parsed.data.mediaId
       ? "Homepage Hero Background Image saved and live on the website."
       : "Homepage Hero Background Image restored to default."
+  };
+}
+
+/* ---------------- WHY CHOOSE US SECTION (OWNER ONLY) ---------------- */
+export async function saveWhyChooseAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const parsed = whyChooseSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the Why Choose Us fields."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const { error } = await writeDb.from("site_settings").upsert(
+    {
+      id: 1,
+      name: (current?.name as string) || "LEADERS ECO TOURS",
+      tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
+      hero_line: (current?.hero_line as string) ?? "",
+      phone: (current?.phone as string) || "+91 90498 04479",
+      phone_href: (current?.phone_href as string) || "tel:+919049804479",
+      whatsapp: (current?.whatsapp as string) || "https://wa.me/919049804479",
+      email: (current?.email as string) ?? "",
+      address: (current?.address as string) ?? "",
+      social_links: (current?.social_links as Record<string, string>) ?? {
+        instagram: "",
+        facebook: "",
+        youtube: ""
+      },
+      safety_points: Array.isArray(current?.safety_points) ? current.safety_points : [],
+      why_choose_settings: parsed.data,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.why_choose",
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: "Why Choose Us Section saved and live on the website."
   };
 }
