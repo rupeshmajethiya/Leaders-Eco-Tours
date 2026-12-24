@@ -33,6 +33,8 @@ const EMPTY_CAMP: CampEditorInitial = {
   price_note: "",
   hero_media_id: "",
   gallery_media_ids: [],
+  gallery_captions: {},
+  gallery_cover_media_id: "",
   itinerary_pdf_path: "",
   itinerary_pdf_name: "",
   brochure_drive_url: "",
@@ -121,6 +123,11 @@ export default async function AdminCampEditPage({
       gallery_media_ids: Array.isArray(row.gallery_media_ids)
         ? (row.gallery_media_ids as string[])
         : [],
+      gallery_captions:
+        row.gallery_captions && typeof row.gallery_captions === "object"
+          ? (row.gallery_captions as Record<string, string>)
+          : {},
+      gallery_cover_media_id: (row.gallery_cover_media_id as string) ?? "",
       itinerary_pdf_path: (row.itinerary_pdf_path as string) ?? "",
       itinerary_pdf_name: (row.itinerary_pdf_name as string) ?? "",
       brochure_drive_url: (row.brochure_drive_url as string) ?? "",

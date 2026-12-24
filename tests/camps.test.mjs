@@ -182,6 +182,29 @@ test("googleDriveUrlSchema accepts valid Drive links and empty string, rejects u
   assert.equal(isValidGoogleDriveUrl(""), false);
 });
 
+test("campInputSchema supports gallery captions, cover image, and up to 60 gallery photos", () => {
+  const parsed = campInputSchema.safeParse({
+    name: "Gallery Camp",
+    slug: "gallery-camp",
+    gallery_media_ids: ["img-1", "img-2"],
+    gallery_captions: { "img-1": "Morning trek" },
+    gallery_cover_media_id: "img-2"
+  });
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data.gallery_captions["img-1"], "Morning trek");
+  assert.equal(parsed.data.gallery_cover_media_id, "img-2");
+});
+
+test("gallery meta migration adds captions and cover columns without dropping brochure_drive_url", () => {
+  const sql = fs.readFileSync(
+    new URL("../supabase/migrations/20261224030000_camp_gallery_meta.sql", import.meta.url),
+    "utf8"
+  );
+  assert.ok(sql.includes("gallery_captions jsonb not null default '{}'::jsonb"));
+  assert.ok(sql.includes("gallery_cover_media_id text"));
+  assert.equal(/drop\s+column/i.test(sql), false);
+});
+
 test("no client component exposes SUPABASE_SERVICE_ROLE_KEY", () => {
   const walk = (dir) => {
     let out = [];

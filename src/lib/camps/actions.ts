@@ -426,6 +426,11 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
         price_note: d.price_note,
         hero_media_id: d.hero_media_id || null,
         gallery_media_ids: d.gallery_media_ids,
+        gallery_captions: d.gallery_captions,
+        gallery_cover_media_id:
+          d.gallery_cover_media_id && d.gallery_media_ids.includes(d.gallery_cover_media_id)
+            ? d.gallery_cover_media_id
+            : d.gallery_media_ids[0] ?? null,
         itinerary_pdf_path: newPdfPath,
         itinerary_pdf_name: newPdfName,
         brochure_drive_url: d.brochure_drive_url,
@@ -475,6 +480,11 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
         price_note: d.price_note,
         hero_media_id: d.hero_media_id || null,
         gallery_media_ids: d.gallery_media_ids,
+        gallery_captions: d.gallery_captions,
+        gallery_cover_media_id:
+          d.gallery_cover_media_id && d.gallery_media_ids.includes(d.gallery_cover_media_id)
+            ? d.gallery_cover_media_id
+            : d.gallery_media_ids[0] ?? null,
         itinerary_pdf_path: newPdfPath,
         itinerary_pdf_name: newPdfName,
         brochure_drive_url: d.brochure_drive_url,
@@ -642,6 +652,8 @@ export async function duplicateCampAction(id: string): Promise<CampActionResult>
       price_note: src.price_note,
       hero_media_id: src.hero_media_id,
       gallery_media_ids: src.gallery_media_ids,
+      gallery_captions: src.gallery_captions ?? {},
+      gallery_cover_media_id: src.gallery_cover_media_id ?? null,
       itinerary_pdf_path: "",
       itinerary_pdf_name: "",
       brochure_drive_url: src.brochure_drive_url ?? "",

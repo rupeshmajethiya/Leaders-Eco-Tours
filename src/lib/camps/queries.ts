@@ -9,7 +9,7 @@ import {
 } from "@/lib/camps/defaults";
 import { resolveRedirectChain } from "@/lib/camps/redirects";
 
-export type ResolvedMedia = { id: string; url: string; alt: string };
+export type ResolvedMedia = { id: string; url: string; alt: string; caption?: string };
 
 export type PublicCampCategory = {
   id: string;
@@ -296,9 +296,21 @@ export async function resolvePublicCampPage(
   }
 
   const galleryIds = Array.isArray(row.gallery_media_ids) ? (row.gallery_media_ids as string[]) : [];
+  const rawCaptions =
+    row.gallery_captions && typeof row.gallery_captions === "object"
+      ? (row.gallery_captions as Record<string, string>)
+      : {};
+  const coverId =
+    typeof row.gallery_cover_media_id === "string" && row.gallery_cover_media_id
+      ? row.gallery_cover_media_id
+      : null;
+  const orderedGalleryIds =
+    coverId && galleryIds.includes(coverId)
+      ? [coverId, ...galleryIds.filter((gid) => gid !== coverId)]
+      : galleryIds;
   const mediaMap = await fetchMediaMap([
     ...(row.hero_media_id ? [row.hero_media_id as string] : []),
-    ...galleryIds
+    ...orderedGalleryIds
   ]);
 
   const canonId = row.canonical_category_id as string | null;
@@ -322,7 +334,14 @@ export async function resolvePublicCampPage(
     pricePaise: row.price_paise === null || row.price_paise === undefined ? null : Number(row.price_paise),
     priceNote: (row.price_note as string) ?? "",
     heroImage: row.hero_media_id ? (mediaMap.get(row.hero_media_id as string) ?? null) : null,
-    gallery: galleryIds.map((id) => mediaMap.get(id)).filter((m): m is ResolvedMedia => Boolean(m)),
+    gallery: orderedGalleryIds
+      .map((id) => {
+        const m = mediaMap.get(id);
+        if (!m) return null;
+        const caption = typeof rawCaptions[id] === "string" ? rawCaptions[id].trim() : "";
+        return caption ? { ...m, caption } : m;
+      })
+      .filter((m): m is ResolvedMedia => Boolean(m)),
     hasPdf: Boolean(row.itinerary_pdf_path),
     itineraryPdfName: (row.itinerary_pdf_name as string) || `${row.slug}-itinerary.pdf`,
     brochureDriveUrl: (row.brochure_drive_url as string) ?? "",

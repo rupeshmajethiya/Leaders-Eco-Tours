@@ -7,6 +7,7 @@ import {
   InlineImageUpload,
   type AdminMediaItem
 } from "@/components/admin/inline-image-upload";
+import { CampGalleryManager } from "@/components/admin/camp-gallery-manager";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   deleteCampAction,
@@ -41,6 +42,8 @@ export type CampEditorInitial = {
   price_note: string;
   hero_media_id: string;
   gallery_media_ids: string[];
+  gallery_captions: Record<string, string>;
+  gallery_cover_media_id: string;
   itinerary_pdf_path: string;
   itinerary_pdf_name: string;
   brochure_drive_url: string;
@@ -128,36 +131,6 @@ export function CampEditor({
         canonical_category_id: nextCanon
       };
     });
-    setDirty(true);
-  }
-
-  function addGalleryPhoto(mediaId: string) {
-    if (!mediaId) return;
-    setForm((prev) =>
-      prev.gallery_media_ids.includes(mediaId)
-        ? prev
-        : { ...prev, gallery_media_ids: [...prev.gallery_media_ids, mediaId] }
-    );
-    setDirty(true);
-  }
-
-  function moveGalleryPhoto(index: number, delta: number) {
-    setForm((prev) => {
-      const arr = [...prev.gallery_media_ids];
-      const next = index + delta;
-      if (next < 0 || next >= arr.length) return prev;
-      const [moved] = arr.splice(index, 1);
-      arr.splice(next, 0, moved);
-      return { ...prev, gallery_media_ids: arr };
-    });
-    setDirty(true);
-  }
-
-  function removeGalleryPhoto(mediaId: string) {
-    setForm((prev) => ({
-      ...prev,
-      gallery_media_ids: prev.gallery_media_ids.filter((id) => id !== mediaId)
-    }));
     setDirty(true);
   }
 
@@ -618,60 +591,22 @@ export function CampEditor({
           onClear={() => patch("hero_media_id", "")}
         />
 
-        <div className="camp-admin-gallery-block">
-          <span className="admin-field-label">Photo gallery</span>
-          <InlineImageUpload
-            label="Add a photo to gallery"
-            selectedId=""
-            media={media}
-            onMediaUploaded={(item) => setMedia((prev) => [item, ...prev])}
-            onSelect={addGalleryPhoto}
-          />
-          {form.gallery_media_ids.length > 0 && (
-            <ul className="camp-admin-gallery-list">
-              {form.gallery_media_ids.map((id, idx) => {
-                const m = media.find((x) => x.id === id);
-                return (
-                  <li key={id} className="camp-admin-gallery-item">
-                    {m?.url ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={m.url} alt={m.alt} />
-                    ) : (
-                      <div className="camp-admin-img-miss">Missing</div>
-                    )}
-                    <div className="camp-admin-gallery-actions">
-                      <button
-                        type="button"
-                        className="admin-mini-btn"
-                        disabled={idx === 0}
-                        onClick={() => moveGalleryPhoto(idx, -1)}
-                        aria-label="Move photo left"
-                      >
-                        ←
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-mini-btn"
-                        disabled={idx === form.gallery_media_ids.length - 1}
-                        onClick={() => moveGalleryPhoto(idx, 1)}
-                        aria-label="Move photo right"
-                      >
-                        →
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-mini-btn is-danger"
-                        onClick={() => removeGalleryPhoto(id)}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <CampGalleryManager
+          galleryIds={form.gallery_media_ids}
+          captions={form.gallery_captions}
+          coverId={form.gallery_cover_media_id}
+          media={media}
+          onMediaUploaded={(items) => setMedia((prev) => [...items, ...prev])}
+          onChange={(next) => {
+            setForm((prev) => ({
+              ...prev,
+              gallery_media_ids: next.gallery_media_ids,
+              gallery_captions: next.gallery_captions,
+              gallery_cover_media_id: next.gallery_cover_media_id
+            }));
+            setDirty(true);
+          }}
+        />
 
         <div className="camp-admin-pdf-box">
           <span className="admin-field-label">Itinerary PDF (PDF only, max 10 MB)</span>
@@ -737,7 +672,7 @@ export function CampEditor({
 
         <div className="camp-admin-pdf-box">
           <label className="admin-full">
-            Google Drive Camp Photos Link (Optional)
+            Google Drive Camp Photos Link (Backup / Optional)
             <input
               type="url"
               value={form.brochure_drive_url}
@@ -746,7 +681,7 @@ export function CampEditor({
             />
           </label>
           <p className="admin-muted">
-            Paste a Google Drive sharing link to show a &ldquo;Camp Photos&rdquo; button on this camp&apos;s page (opens in a new tab). Make sure the Drive file&apos;s sharing permission is set to &ldquo;Anyone with the link → Viewer&rdquo; so visitors can open it. Leave empty to hide the button.
+            Kept as backup information. The public &ldquo;Camp Photos&rdquo; button now opens the integrated photo gallery pop-up above and hides automatically if no gallery photos are uploaded.
           </p>
         </div>
       </section>
