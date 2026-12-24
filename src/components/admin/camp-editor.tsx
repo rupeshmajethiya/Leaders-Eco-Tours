@@ -737,7 +737,7 @@ export function CampEditor({
 
         <div className="camp-admin-pdf-box">
           <label className="admin-full">
-            Google Drive Brochure Link (Optional)
+            Google Drive Camp Photos Link (Optional)
             <input
               type="url"
               value={form.brochure_drive_url}
@@ -746,7 +746,7 @@ export function CampEditor({
             />
           </label>
           <p className="admin-muted">
-            Paste a Google Drive sharing link to show a &ldquo;Download Camp Brochure&rdquo; button on this camp&apos;s page (opens in a new tab). Make sure the Drive file&apos;s sharing permission is set to &ldquo;Anyone with the link → Viewer&rdquo; so visitors can open it. Leave empty to hide the button.
+            Paste a Google Drive sharing link to show a &ldquo;Camp Photos&rdquo; button on this camp&apos;s page (opens in a new tab). Make sure the Drive file&apos;s sharing permission is set to &ldquo;Anyone with the link → Viewer&rdquo; so visitors can open it. Leave empty to hide the button.
           </p>
         </div>
       </section>
