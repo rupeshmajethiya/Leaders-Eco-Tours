@@ -2,9 +2,12 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
+import { HeroImageSetting } from "@/components/admin/hero-image-setting";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
+import { heroImage as defaultHeroImage } from "@/content/imagery";
 import { mergeNavigationItems } from "@/lib/content/navigation";
+import { resolveMediaUrl } from "@/lib/content/media-url";
 import { mergeCampSettings } from "@/lib/camps/defaults";
 import "../admin.css";
 
@@ -25,6 +28,27 @@ export default async function AdminSettingsPage() {
   const socials = (data?.social_links as Record<string, string> | null) ?? {};
   const campSettings = mergeCampSettings(data?.camp_settings);
   const navigationItems = mergeNavigationItems(data?.navigation_labels, campSettings.navLabel);
+  const heroMediaId =
+    data?.hero_settings &&
+    typeof data.hero_settings === "object" &&
+    typeof (data.hero_settings as { mediaId?: unknown }).mediaId === "string" &&
+    (data.hero_settings as { mediaId: string }).mediaId.trim()
+      ? (data.hero_settings as { mediaId: string }).mediaId.trim()
+      : null;
+
+  let heroPreviewUrl = defaultHeroImage.src;
+  if (heroMediaId && supabase) {
+    const { data: mediaRow } = await supabase
+      .from("media")
+      .select("path")
+      .eq("id", heroMediaId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (mediaRow?.path) {
+      const resolved = await resolveMediaUrl(mediaRow.path as string);
+      if (resolved) heroPreviewUrl = resolved;
+    }
+  }
   const safetyPoints = Array.isArray(data?.safety_points) && data.safety_points.length > 0
     ? data.safety_points.map((pt: { id: string; text: string; placement: "safety" | "parent" }) => ({
         id: pt.id,
@@ -51,7 +75,14 @@ export default async function AdminSettingsPage() {
 
   return (
     <AdminShell session={session} active="settings" title="Site settings">
-      <SettingsEditor initial={initial} />
+      <div className="admin-stack">
+        <HeroImageSetting
+          initialMediaId={heroMediaId}
+          initialImageUrl={heroPreviewUrl}
+          defaultImageUrl={defaultHeroImage.src}
+        />
+        <SettingsEditor initial={initial} />
+      </div>
     </AdminShell>
   );
 }

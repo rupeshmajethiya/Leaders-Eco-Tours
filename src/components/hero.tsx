@@ -38,21 +38,31 @@ export function Hero({
   const words = site.name.split(" ");
   const lineOne = words[0];
   const lineTwo = words.slice(1).join(" ");
+  const isExternalPhoto = image.src.startsWith("http://") || image.src.startsWith("https://");
 
   return (
     <section className="hero" ref={ref}>
       {/* Layer 1: real Himalayan landscape backdrop */}
       <div className="hero-media">
         {image.src ? (
-          <Image
-            src={image.src}
-            alt={image.alt}
-            fill
-            priority
-            fetchPriority="high"
-            sizes="100vw"
-            className="hero-photo"
-          />
+          isExternalPhoto ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={image.src}
+              alt={image.alt}
+              className="hero-photo hero-photo-fill"
+            />
+          ) : (
+            <Image
+              src={image.src}
+              alt={image.alt}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="100vw"
+              className="hero-photo"
+            />
+          )
         ) : (
           <>
             <Terrain hero className="hero-desktop-art" />

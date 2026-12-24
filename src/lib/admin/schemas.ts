@@ -119,6 +119,10 @@ export const settingsSafetySchema = z.object({
   safety_points: z.array(safetyPointSchema).max(20).default([])
 });
 
+export const heroBackgroundImageSchema = z.object({
+  mediaId: z.string().trim().max(120).nullable().default(null)
+});
+
 export const settingsNavigationSchema = z.object({
   navigation_items: navigationItemsSchema.optional(),
   navigation_labels: navigationLabelsSchema.optional()

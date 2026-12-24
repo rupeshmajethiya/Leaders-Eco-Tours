@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { logAudit, revalidatePublicContent } from "@/lib/admin/audit";
 import {
   destinationInputSchema,
+  heroBackgroundImageSchema,
   itinerarySaveSchema,
   linesToArray,
   mediaMetaSchema,
@@ -571,4 +572,68 @@ export async function saveSettingsSectionAction(
       ? "Website navigation"
       : "Safety points";
   return { ok: true, message: `${label} saved and live on the website.` };
+}
+
+/* ---------------- HOMEPAGE HERO BACKGROUND IMAGE (OWNER ONLY) ---------------- */
+export async function saveHeroBackgroundImageAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const parsed = heroBackgroundImageSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the selected hero background image."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const existingHero =
+    current?.hero_settings && typeof current.hero_settings === "object"
+      ? (current.hero_settings as Record<string, unknown>)
+      : {};
+
+  const { error } = await writeDb.from("site_settings").upsert(
+    {
+      id: 1,
+      name: (current?.name as string) || "LEADERS ECO TOURS",
+      tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
+      hero_line: (current?.hero_line as string) ?? "",
+      phone: (current?.phone as string) || "+91 90498 04479",
+      phone_href: (current?.phone_href as string) || "tel:+919049804479",
+      whatsapp: (current?.whatsapp as string) || "https://wa.me/919049804479",
+      email: (current?.email as string) ?? "",
+      address: (current?.address as string) ?? "",
+      social_links: (current?.social_links as Record<string, string>) ?? {
+        instagram: "",
+        facebook: "",
+        youtube: ""
+      },
+      safety_points: Array.isArray(current?.safety_points) ? current.safety_points : [],
+      hero_settings: { ...existingHero, mediaId: parsed.data.mediaId },
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.hero_image",
+    entityType: "site_settings",
+    entityId: "1",
+    metadata: { mediaId: parsed.data.mediaId }
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: parsed.data.mediaId
+      ? "Homepage Hero Background Image saved and live on the website."
+      : "Homepage Hero Background Image restored to default."
+  };
 }
