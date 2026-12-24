@@ -86,12 +86,25 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
   };
 
   const removeNavItem = (idx: number) => {
+    const item = form.navigation_items[idx];
+    if (!item) return;
+    const displayName = item.label.trim() || `item #${idx + 1}`;
+    if (
+      !window.confirm(
+        `Remove "${displayName}" from the website navigation menu? This will not delete the page or its content. Click "Save Changes" afterward to apply it to the live website.`
+      )
+    ) {
+      return;
+    }
     setForm((prev) => ({
       ...prev,
       navigation_items: prev.navigation_items.filter((_, i) => i !== idx)
     }));
     setDirty(true);
-    setNavMsg(null);
+    setNavMsg({
+      ok: true,
+      message: `Removed "${displayName}" from the list. Click Save Changes to update the live website.`
+    });
     setAllMsg(null);
   };
 
@@ -361,16 +374,15 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
                     >
                       ↓
                     </button>
-                    {!isCore && (
-                      <button
-                        type="button"
-                        className="admin-mini-btn is-danger"
-                        onClick={() => removeNavItem(idx)}
-                        disabled={isBusy}
-                      >
-                        Remove
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="admin-mini-btn is-danger"
+                      aria-label={`Remove ${item.label || `item ${idx + 1}`}`}
+                      onClick={() => removeNavItem(idx)}
+                      disabled={isBusy}
+                    >
+                      Remove
+                    </button>
                   </div>
                 </div>
 
