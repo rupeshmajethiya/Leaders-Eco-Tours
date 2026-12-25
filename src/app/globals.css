@@ -3474,11 +3474,124 @@ h3 {
    ========================================================================= */
 
 .camps-index-page {
-  padding-top: 76px;
+  padding-top: 0;
 }
 
 .camps-index-page .programmes-section {
-  padding-top: 30px;
+  padding-top: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+
+/* =========================================================================
+   Compact Title Strip (Option 3) — Shared heading for all non-home pages
+   ========================================================================= */
+.page-title-strip {
+  background: var(--color-mist);
+  padding-top: calc(76px + clamp(1.25rem, 2.4vw, 1.85rem));
+  padding-bottom: clamp(1.1rem, 2vw, 1.5rem);
+  border-bottom: 1px solid #d5e2db;
+}
+
+.page-title-strip-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.page-title-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-teal);
+}
+
+.page-title-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.page-title-crumb a {
+  color: var(--color-forest);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.page-title-crumb-sep {
+  color: #6b8579;
+}
+
+.page-title-strip-title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  font-weight: 800;
+  font-stretch: 86%;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--color-forest);
+  text-align: left;
+}
+
+.page-title-strip-rule {
+  width: 56px;
+  height: 3px;
+  background: var(--color-orange);
+  border-radius: 2px;
+  margin-top: 0.1rem;
+}
+
+.page-title-strip-desc {
+  margin: 0.25rem 0 0;
+  max-width: 64ch;
+  font-size: clamp(0.98rem, 1.35vw, 1.1rem);
+  line-height: 1.5;
+  color: #355044;
+  text-align: left;
+}
+
+.camp-strip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.camp-strip-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-teal);
+}
+
+.camp-inline-hero-wrap {
+  margin-top: clamp(1rem, 2vw, 1.5rem);
+}
+
+.camp-inline-hero-img {
+  width: 100%;
+  max-height: clamp(220px, 38vw, 420px);
+  object-fit: cover;
+  border-radius: 0.65rem;
+  display: block;
+  border: 1px solid #d4dfd8;
+}
+
+@media (max-width: 640px) {
+  .page-title-strip {
+    padding-top: calc(76px + 1rem);
+    padding-bottom: 1rem;
+  }
+
+  .page-title-strip-title {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+  }
 }
 
 .camp-cat-grid {

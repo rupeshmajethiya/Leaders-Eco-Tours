@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { FormattedText } from "@/components/formatted-text";
+import { PageTitleStrip } from "@/components/page-title-strip";
 import {
   getCampUiSettings,
   getCampsInCategory,
@@ -61,33 +62,25 @@ export default async function CampCategoryPage({
 
   return (
     <main id="main" className="camp-cat-page">
-      <header className="camp-cat-hero">
-        {category.bannerImage ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
+      <PageTitleStrip
+        title={category.name}
+        description={category.intro || undefined}
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: settings.navLabel, href: "/camps" }
+        ]}
+      />
+
+      {category.bannerImage && (
+        <div className="container camp-inline-hero-wrap">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={category.bannerImage.url}
             alt={category.bannerImage.alt || category.name}
-            className="camp-cat-hero-img"
+            className="camp-inline-hero-img"
           />
-        ) : (
-          <div className="camp-cat-hero-fallback" aria-hidden="true" />
-        )}
-        <div className="camp-cat-hero-scrim" aria-hidden="true" />
-
-        <div className="container camp-cat-hero-content">
-          <nav className="camp-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/camps">{settings.navLabel}</Link>
-          </nav>
-          <h1 className="camp-cat-title">{category.name}</h1>
-          {category.intro ? (
-            <p className="camp-cat-hero-intro">
-              <FormattedText text={category.intro} />
-            </p>
-          ) : null}
         </div>
-      </header>
+      )}
 
       <section className="section-space">
         <div className="container">

@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { RESERVED_PAGE_SLUGS, type PageBlock } from "@/lib/admin/page-blocks";
 import { PageBlocksRenderer, type ResolvedMediaMap } from "@/components/page-blocks-renderer";
+import { PageTitleStrip } from "@/components/page-title-strip";
 
 export const revalidate = 3600;
 
@@ -69,11 +70,10 @@ export default async function CustomCmsPage({ params }: Props) {
 
   return (
     <main id="main" className="cms-page">
-      <header className="cms-page-header">
-        <div className="container">
-          <h1 className="dests-title">{page.title as string}</h1>
-        </div>
-      </header>
+      <PageTitleStrip
+        title={page.title as string}
+        description={(page.seo_description as string) || undefined}
+      />
       <PageBlocksRenderer blocks={blocks} mediaMap={mediaMap} />
     </main>
   );

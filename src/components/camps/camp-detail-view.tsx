@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FormattedText } from "@/components/formatted-text";
 import { CampPhotosButton } from "@/components/camps/camp-photos-button";
+import { PageTitleStrip } from "@/components/page-title-strip";
 import { groupItineraryDays } from "@/lib/camps/itinerary";
 import { formatRupees } from "@/lib/camps/schemas";
 import type { CampUiSettings } from "@/lib/camps/defaults";
@@ -45,31 +46,35 @@ export function CampDetailView({
 
   return (
     <article className="camp-detail-page">
-      {/* Hero */}
-      <header className="camp-detail-hero">
-        {camp.heroImage ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
+      <PageTitleStrip
+        title={camp.name}
+        description={camp.shortSummary || undefined}
+        breadcrumbs={
+          !isPreview
+            ? [
+                { label: settings.navLabel, href: "/camps" },
+                { label: categoryName, href: `/camps/${categorySlug}` }
+              ]
+            : undefined
+        }
+      />
+
+      {camp.heroImage && (
+        <div className="container camp-inline-hero-wrap">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={camp.heroImage.url}
             alt={camp.heroImage.alt || camp.name}
-            className="camp-detail-hero-img"
+            className="camp-inline-hero-img"
           />
-        ) : (
-          <div className="camp-detail-hero-fallback" aria-hidden="true" />
-        )}
-        <div className="camp-detail-hero-scrim" aria-hidden="true" />
+        </div>
+      )}
 
-        <div className="container camp-detail-hero-content">
-          {!isPreview && (
-            <nav className="camp-breadcrumb" aria-label="Breadcrumb">
-              <Link href="/">{settings.navLabel}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href={`/camps/${categorySlug}`}>{categoryName}</Link>
-            </nav>
-          )}
-
-          {camp.categories.length > 0 && (
-            <div className="camp-badge-row">
+      <div className="container camp-detail-layout">
+        {/* Main content column */}
+        <div className="camp-detail-main">
+          {(camp.categories.length > 0 || camp.location) && (
+            <div className="camp-strip-meta">
               {camp.categories.map((cat) => (
                 <Link
                   key={cat.id}
@@ -79,32 +84,17 @@ export function CampDetailView({
                   {cat.name}
                 </Link>
               ))}
+              {camp.location ? (
+                <span className="camp-strip-loc">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  {camp.location}
+                </span>
+              ) : null}
             </div>
           )}
-
-          <h1 className="camp-detail-title">{camp.name}</h1>
-
-          {camp.location ? (
-            <p className="camp-detail-loc">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              {camp.location}
-            </p>
-          ) : null}
-
-          {camp.shortSummary ? (
-            <p className="camp-detail-lead">
-              <FormattedText text={camp.shortSummary} />
-            </p>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="container camp-detail-layout">
-        {/* Main content column */}
-        <div className="camp-detail-main">
           {/* Quick facts strip (only non-empty fields!) */}
           {facts.length > 0 && (
             <dl className="camp-facts-strip">
