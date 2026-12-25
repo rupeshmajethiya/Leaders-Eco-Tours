@@ -38,7 +38,6 @@ export function PageTitleStrip({
         )}
 
         <h1 className="page-title-strip-title">{title}</h1>
-        <div className="page-title-strip-rule" aria-hidden="true" />
 
         {description ? (
           <p className="page-title-strip-desc">

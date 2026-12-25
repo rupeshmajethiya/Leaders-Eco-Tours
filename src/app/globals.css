@@ -3526,6 +3526,7 @@ h3 {
 
 .page-title-strip-title {
   margin: 0;
+  display: inline-block;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(2rem, 4.2vw, 3.1rem);
   font-weight: 800;
@@ -3534,14 +3535,8 @@ h3 {
   letter-spacing: -0.025em;
   color: var(--color-forest);
   text-align: left;
-}
-
-.page-title-strip-rule {
-  width: 56px;
-  height: 3px;
-  background: var(--color-orange);
-  border-radius: 2px;
-  margin-top: 0.1rem;
+  padding-bottom: 0.22rem;
+  border-bottom: 3px solid var(--color-forest);
 }
 
 .page-title-strip-desc {
