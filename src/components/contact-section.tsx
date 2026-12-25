@@ -94,6 +94,10 @@ export function ContactSection({
               </a>
             )}
           </div>
+          <div className="contact-planning">
+            <h3>{site.contactCopy.planningHeading}</h3>
+            <p>{site.contactCopy.planningText}</p>
+          </div>
           {site.address && (
             <div className="contact-extra">
               <p>{site.address}</p>

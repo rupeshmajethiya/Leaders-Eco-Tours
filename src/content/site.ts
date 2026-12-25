@@ -41,7 +41,9 @@ export const site = {
   contactCopy: {
     callLabel: "Call us directly",
     whatsappSub: "Fastest way to reach us",
-    directHeading: "Speak with us"
+    directHeading: "Speak with us",
+    planningHeading: "Planning a camp or school trip?",
+    planningText: "Share a few details about your group, preferred dates and interests. We will help you explore suitable programmes and experiences."
   },
   logoAlt: "Leaders Eco Tours",
   menu: "Menu",
