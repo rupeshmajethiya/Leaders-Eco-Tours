@@ -1638,7 +1638,7 @@ h3 {
 }
 
 /* =========================================
-   FOOTER & CREDITS
+   FOOTER
    ========================================= */
 .site-footer {
   background: #102a20;
@@ -1650,8 +1650,7 @@ h3 {
   color: white;
 }
 
-.site-footer a:focus-visible,
-.site-footer summary:focus-visible {
+.site-footer a:focus-visible {
   outline-color: white;
 }
 
@@ -1730,62 +1729,6 @@ h3 {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.credits-panel {
-  flex-basis: 100%;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  padding-top: 1rem;
-  font-size: 0.92rem;
-  color: #d6e4dc;
-}
-
-.credits-panel summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: white;
-  list-style-position: inside;
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.credits-panel summary:hover {
-  text-decoration: underline;
-}
-
-.credits-intro {
-  margin: 0.5rem 0 0;
-  max-width: 72ch;
-  color: #d6e4dc;
-}
-
-.credits-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.85rem 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.45rem 1.5rem;
-}
-
-.credits-list li {
-  line-height: 1.45;
-}
-
-.credit-tag {
-  display: inline-block;
-  margin-left: 0.45rem;
-  padding: 0.05rem 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 0.2rem;
-  color: #f4f8f6;
-}
-
-.credit-meta {
-  color: #c7d9cf;
 }
 
 .copyright {
