@@ -44,14 +44,6 @@ export function Header({ site }: { site: SiteSettings }) {
           onClick={() => setOpen(false)}
         >
           <Image
-            src="/images/lets-logo.svg"
-            alt=""
-            width={500}
-            height={244}
-            className="brand-full-logo"
-            priority
-          />
-          <Image
             src="/images/lets-logo-mark.svg"
             alt=""
             width={500}

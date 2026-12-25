@@ -152,19 +152,11 @@ h3 {
   padding: 0.2rem 0;
 }
 
-.brand-full-logo {
-  width: 176px;
+.brand-mark {
+  width: 136px;
   height: auto;
   object-fit: contain;
   display: block;
-  flex-shrink: 0;
-}
-
-.brand-mark {
-  width: 104px;
-  height: auto;
-  object-fit: contain;
-  display: none;
   flex-shrink: 0;
 }
 
@@ -1897,12 +1889,8 @@ h3 {
     min-height: 68px;
     padding-block: 0.5rem;
   }
-  .brand-full-logo {
-    display: none;
-  }
   .brand-mark {
-    width: 88px;
-    display: block;
+    width: 96px;
   }
   .menu-toggle { display: inline-flex; }
   .primary-nav {
