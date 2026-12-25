@@ -111,7 +111,7 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
       </div>
 
       <p className="admin-muted">
-        Add as many points as you need. Reorder with the arrow buttons or delete any point — numbering (01, 02, 03…) updates automatically.
+        Add as many points as you need. Reorder with the arrow buttons or delete any point. Changes appear as a single-column bullet list on the homepage.
       </p>
 
       <div className="admin-form-grid">
