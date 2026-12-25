@@ -51,6 +51,7 @@ Open **Enquiries** to view messages submitted through the website form (when API
 ## 8. Dashboard & Site Settings
 - **Dashboard** shows 7, 30, or 90 days of visits, WhatsApp/call taps, enquiries, and top pages. (Only Owners see Paid bookings and Revenue.) No cookies or visitor IP addresses are collected.
 - **Settings (Owner only)** updates your business phone number, WhatsApp link, email, address, social links, and the safety points shown on the website. Leave email or address blank to hide them.
+- **Footer Background Image (Owner only)** uploads a nature or landscape photo for the lower footer. Choose the image from your computer, review the preview, set the position, overlay darkness, and height, then tap **Save Changes**. Use **Replace Image** for a new photo or **Remove Image** to return to the dark-green fallback. The live footer keeps the previous image until saving succeeds.
 
 ## 9. Backups
 Every Sunday, GitHub Actions saves an encrypted backup of your database (stored privately for 30 days). Keep your `BACKUP_ENCRYPTION_KEY` safely in a password manager — without it, a backup cannot be decrypted. To decrypt one locally:

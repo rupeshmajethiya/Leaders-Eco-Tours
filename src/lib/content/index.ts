@@ -22,6 +22,7 @@ import {
   mergeNavigationItems
 } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
+import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -52,6 +53,7 @@ type DbSettingsRow = {
   navigation_labels?: unknown;
   hero_settings?: { mediaId?: string | null } | null;
   why_choose_settings?: unknown;
+  footer_settings?: unknown;
 };
 
 type DbProgrammeRow = {
@@ -119,7 +121,7 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings, footer_settings")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error) {
@@ -128,7 +130,8 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
       error.code === "42703" ||
       error.message.includes("navigation_labels") ||
       error.message.includes("hero_settings") ||
-      error.message.includes("why_choose_settings");
+      error.message.includes("why_choose_settings") ||
+      error.message.includes("footer_settings");
     if (!isMissingColumn) return null;
     const fallback = await db
       .from("site_settings")
@@ -374,6 +377,35 @@ export async function getHeroImage() {
     }
   }
   return heroImage;
+}
+
+export async function getFooterSettings() {
+  const row = await fetchSettingsRow();
+  const settings = mergeFooterBackgroundSettings(row?.footer_settings);
+  if (settings.mediaId) {
+    const db = createSupabaseAdminClient();
+    if (db) {
+      const { data } = await db
+        .from("media")
+        .select("path, alt")
+        .eq("id", settings.mediaId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (data?.path) {
+        const url = await resolveMediaUrl(data.path as string);
+        if (url) {
+          return {
+            ...settings,
+            image: {
+              src: url,
+              alt: (data.alt as string) || "Footer nature background"
+            }
+          };
+        }
+      }
+    }
+  }
+  return { ...settings, image: null };
 }
 export async function getContactImage() { return contactImage; }
 

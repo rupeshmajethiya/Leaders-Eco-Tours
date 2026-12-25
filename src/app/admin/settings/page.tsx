@@ -4,11 +4,13 @@ import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
 import { HeroImageSetting } from "@/components/admin/hero-image-setting";
 import { WhyChooseSetting } from "@/components/admin/why-choose-setting";
+import { FooterBackgroundSetting } from "@/components/admin/footer-background-setting";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
 import { heroImage as defaultHeroImage } from "@/content/imagery";
 import { mergeNavigationItems } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
+import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { mergeCampSettings } from "@/lib/camps/defaults";
 import "../admin.css";
@@ -31,6 +33,7 @@ export default async function AdminSettingsPage() {
   const campSettings = mergeCampSettings(data?.camp_settings);
   const navigationItems = mergeNavigationItems(data?.navigation_labels, campSettings.navLabel);
   const whyChoose = mergeWhyChoose(data?.why_choose_settings);
+  const footerSettings = mergeFooterBackgroundSettings(data?.footer_settings);
   const heroMediaId =
     data?.hero_settings &&
     typeof data.hero_settings === "object" &&
@@ -50,6 +53,19 @@ export default async function AdminSettingsPage() {
     if (mediaRow?.path) {
       const resolved = await resolveMediaUrl(mediaRow.path as string);
       if (resolved) heroPreviewUrl = resolved;
+    }
+  }
+  let footerPreviewUrl = "";
+  if (footerSettings.mediaId && supabase) {
+    const { data: mediaRow } = await supabase
+      .from("media")
+      .select("path")
+      .eq("id", footerSettings.mediaId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (mediaRow?.path) {
+      const resolved = await resolveMediaUrl(mediaRow.path as string);
+      if (resolved) footerPreviewUrl = resolved;
     }
   }
   const safetyPoints = Array.isArray(data?.safety_points) && data.safety_points.length > 0
@@ -83,6 +99,10 @@ export default async function AdminSettingsPage() {
           initialMediaId={heroMediaId}
           initialImageUrl={heroPreviewUrl}
           defaultImageUrl={defaultHeroImage.src}
+        />
+        <FooterBackgroundSetting
+          initialSettings={footerSettings}
+          initialImageUrl={footerPreviewUrl}
         />
         <WhyChooseSetting initial={whyChoose} />
         <SettingsEditor initial={initial} />

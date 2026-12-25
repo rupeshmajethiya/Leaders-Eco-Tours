@@ -124,6 +124,13 @@ export const heroBackgroundImageSchema = z.object({
   mediaId: z.string().trim().max(120).nullable().default(null)
 });
 
+export const footerBackgroundSettingsSchema = z.object({
+  mediaId: z.string().trim().max(120).nullable().default(null),
+  position: z.enum(["center", "top", "bottom"]).default("center"),
+  overlay: z.number().int().min(0).max(80).default(45),
+  height: z.enum(["compact", "standard", "tall"]).default("standard")
+});
+
 export const settingsNavigationSchema = z.object({
   navigation_items: navigationItemsSchema.optional(),
   navigation_labels: navigationLabelsSchema.optional()

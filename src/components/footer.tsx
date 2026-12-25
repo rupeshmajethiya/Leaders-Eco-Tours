@@ -1,12 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { SiteSettings } from "@/types/site";
-import {
-  isExternalNavigationHref,
-  resolveNavigationHref
-} from "@/lib/content/navigation";
+import type { getFooterSettings } from "@/lib/content";
 
-export function Footer({ site }: { site: SiteSettings }) {
+type FooterSettings = Awaited<ReturnType<typeof getFooterSettings>>;
+
+export function Footer({
+  site,
+  settings
+}: {
+  site: SiteSettings;
+  settings: FooterSettings;
+}) {
   const socialLinks = [
     {
       label: "Facebook",
@@ -31,83 +37,98 @@ export function Footer({ site }: { site: SiteSettings }) {
 
   return (
     <footer className="site-footer">
-      <div className="container footer-inner">
-        <div className="footer-brand">
-          <div className="logo-panel">
-            <Image src="/brand/logo-full.png" alt={site.logoAlt} width={176} height={88} />
-          </div>
-          <p>{site.tagline}</p>
-        </div>
-        <nav className="footer-nav" aria-label="Footer">
-          {site.navigation
-            .filter((item) => item.style !== "button")
-            .map((item) => {
-              const href = resolveNavigationHref(item.href);
-              return isExternalNavigationHref(href) ? (
-                <a key={item.id} href={href} target="_blank" rel="noreferrer">
-                  {item.label}
-                </a>
-              ) : (
-                <a key={item.id} href={href}>
-                  {item.label}
-                </a>
-              );
-            })}
-        </nav>
-        <div className="footer-contact">
-          <a href={site.phoneHref}>{site.phone}</a>
-          {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
-          <div className="footer-socials" aria-label="Social media">
-            <a
-              href={site.whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              className="footer-social-link footer-whatsapp-link"
-              aria-label="Chat with us on WhatsApp"
-              title="WhatsApp"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.8a8.5 8.5 0 1 1 16.1-4Z" />
-                <path d="M8.2 7.7c.2-.5.5-.5.8-.5h.4c.2 0 .4.1.5.4l.8 1.9c.1.3 0 .5-.2.7l-.6.7c-.1.2-.1.3 0 .5.5 1 1.3 1.8 2.3 2.3.2.1.4.1.5-.1l.7-.8c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .8-.5 1.6-1.2 2-.5.3-1.2.4-2 .2-1.1-.2-2.5-.9-3.8-2.1-1.1-1-1.9-2.2-2.2-3.3-.3-1.1-.1-2 .1-2.6Z" fill="currentColor" stroke="none" />
-              </svg>
-            </a>
-            {site.socialLinks.instagram && (
+      <div className="footer-info">
+        <div className="container footer-info-grid">
+          <div className="footer-brand">
+            <div className="logo-panel">
+              <Image src="/brand/logo-full.png" alt={site.logoAlt} width={176} height={88} />
+            </div>
+            <p>{site.tagline}</p>
+            <div className="footer-socials" aria-label="Social media">
               <a
-                href={site.socialLinks.instagram}
+                href={site.whatsapp}
                 target="_blank"
                 rel="noreferrer"
-                className="footer-social-link footer-instagram-link"
-                aria-label="Visit our Instagram"
-                title="Instagram"
+                className="footer-social-link footer-whatsapp-link"
+                aria-label="Chat with us on WhatsApp"
+                title="WhatsApp"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="3" width="18" height="18" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  <path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.8a8.5 8.5 0 1 1 16.1-4Z" />
+                  <path d="M8.2 7.7c.2-.5.5-.5.8-.5h.4c.2 0 .4.1.5.4l.8 1.9c.1.3 0 .5-.2.7l-.6.7c-.1.2-.1.3 0 .5.5 1 1.3 1.8 2.3 2.3.2.1.4.1.5-.1l.7-.8c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .8-.5 1.6-1.2 2-.5.3-1.2.4-2 .2-1.1-.2-2.5-.9-3.8-2.1-1.1-1-1.9-2.2-2.2-3.3-.3-1.1-.1-2 .1-2.6Z" fill="currentColor" stroke="none" />
                 </svg>
               </a>
-            )}
-            {socialLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                className="footer-social-link"
-                aria-label={`Visit our ${link.label}`}
-                title={link.label}
-              >
-                {link.icon}
-              </a>
-            ))}
+              {site.socialLinks.instagram && (
+                <a
+                  href={site.socialLinks.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="footer-social-link footer-instagram-link"
+                  aria-label="Visit our Instagram"
+                  title="Instagram"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                </a>
+              )}
+              {socialLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="footer-social-link"
+                  aria-label={`Visit our ${link.label}`}
+                  title={link.label}
+                >
+                  {link.icon}
+                </a>
+              ))}
+            </div>
           </div>
-          <Link href="/privacy">{site.privacy}</Link>
+          <nav className="footer-nav" aria-label="Footer">
+            <h2>{site.footerCopy.quickLinksHeading}</h2>
+            <Link href="/">{site.footerCopy.home}</Link>
+            <Link href="/camps">{site.footerCopy.summerCamps}</Link>
+            <Link href="/#contact">{site.footerCopy.contact}</Link>
+            <Link href="/privacy">{site.footerCopy.privacy}</Link>
+          </nav>
+          <div className="footer-contact">
+            <h2>{site.footerCopy.getInTouchHeading}</h2>
+            <a href={site.phoneHref}>{site.phone}</a>
+            <a href={`mailto:${site.footerEmail}`}>{site.footerEmail}</a>
+            <a href={site.whatsapp} target="_blank" rel="noreferrer">
+              {site.footerCopy.whatsappEnquiry}
+            </a>
+          </div>
         </div>
-        {site.address && <p className="footer-address">{site.address}</p>}
+      </div>
 
-        <p className="copyright">
-          {site.copyright} {new Date().getFullYear()} {site.name}
-        </p>
+      <div
+        className={`footer-landscape footer-landscape-${settings.height}`}
+        style={
+          {
+            "--footer-overlay-opacity": settings.overlay / 100
+          } as CSSProperties
+        }
+      >
+        {settings.image ? (
+          <Image
+            src={settings.image.src}
+            alt=""
+            fill
+            sizes="100vw"
+            className="footer-landscape-photo"
+            style={{ objectPosition: settings.position }}
+          />
+        ) : null}
+        <div className="footer-landscape-overlay" aria-hidden="true" />
+        <div className="container footer-landscape-inner">
+          <p className="copyright">{site.footerCopy.copyright}</p>
+        </div>
       </div>
     </footer>
   );

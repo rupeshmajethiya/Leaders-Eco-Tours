@@ -20,6 +20,7 @@ export const site = {
   call: "Call",
   whatsappLabel: "WhatsApp",
   whatsappUs: "WhatsApp us",
+  footerEmail: "leadersecotours@gmail.com",
   privacy: "Privacy",
   skip: "Skip to content",
   sectionHeadings: { programmes: "Our Programmes", destinations: "Our Destinations", safety: "Your Child's Safety Is Our Priority", contact: "Contact Us" },
@@ -44,6 +45,16 @@ export const site = {
     directHeading: "Speak with us",
     planningHeading: "Planning a camp or school trip?",
     planningText: "Share a few details about your group, preferred dates and interests. We will help you explore suitable programmes and experiences."
+  },
+  footerCopy: {
+    quickLinksHeading: "Quick Links",
+    getInTouchHeading: "Get in Touch",
+    home: "Home",
+    summerCamps: "Summer Camps 2027",
+    contact: "Contact",
+    privacy: "Privacy Policy",
+    whatsappEnquiry: "WhatsApp enquiry",
+    copyright: "© 2026 Leaders Eco Tours. All Rights Reserved."
   },
   logoAlt: "Leaders Eco Tours",
   menu: "Menu",

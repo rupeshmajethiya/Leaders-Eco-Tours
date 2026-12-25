@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Anek_Latin, Mukta } from "next/font/google";
 import { siteUrl } from "@/lib/site-url";
-import { getLaunchCopy, getSiteSettings } from "@/lib/content";
+import { getFooterSettings, getLaunchCopy, getSiteSettings } from "@/lib/content";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MobileActions } from "@/components/mobile-actions";
@@ -19,13 +19,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const site = await getSiteSettings();
+  const [site, footerSettings] = await Promise.all([
+    getSiteSettings(),
+    getFooterSettings()
+  ]);
   return <html lang="en-IN" className={display.variable + " " + body.variable}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
       <Header site={site} />
       {children}
-      <Footer site={site} />
+      <Footer site={site} settings={footerSettings} />
       <MobileActions site={site} />
       <AnalyticsTracker />
     </body>

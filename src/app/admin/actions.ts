@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { logAudit, revalidatePublicContent } from "@/lib/admin/audit";
 import {
   destinationInputSchema,
+  footerBackgroundSettingsSchema,
   heroBackgroundImageSchema,
   itinerarySaveSchema,
   linesToArray,
@@ -636,6 +637,70 @@ export async function saveHeroBackgroundImageAction(payload: unknown): Promise<A
     message: parsed.data.mediaId
       ? "Homepage Hero Background Image saved and live on the website."
       : "Homepage Hero Background Image restored to default."
+  };
+}
+
+/* ---------------- FOOTER BACKGROUND SETTINGS (OWNER ONLY) ---------------- */
+export async function saveFooterBackgroundSettingsAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const parsed = footerBackgroundSettingsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the footer background settings."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const existingFooter =
+    current?.footer_settings && typeof current.footer_settings === "object"
+      ? (current.footer_settings as Record<string, unknown>)
+      : {};
+
+  const { error } = await writeDb.from("site_settings").upsert(
+    {
+      id: 1,
+      name: (current?.name as string) || "LEADERS ECO TOURS",
+      tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
+      hero_line: (current?.hero_line as string) ?? "",
+      phone: (current?.phone as string) || "+91 90498 04479",
+      phone_href: (current?.phone_href as string) || "tel:+919049804479",
+      whatsapp: (current?.whatsapp as string) || "https://wa.me/919049804479",
+      email: (current?.email as string) ?? "",
+      address: (current?.address as string) ?? "",
+      social_links: (current?.social_links as Record<string, string>) ?? {
+        instagram: "",
+        facebook: "",
+        youtube: ""
+      },
+      safety_points: Array.isArray(current?.safety_points) ? current.safety_points : [],
+      footer_settings: { ...existingFooter, ...parsed.data },
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.footer_background",
+    entityType: "site_settings",
+    entityId: "1",
+    metadata: parsed.data
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: parsed.data.mediaId
+      ? "Footer Background Image saved and live on the website."
+      : "Footer Background Image removed. The dark-green fallback is live."
   };
 }
 
