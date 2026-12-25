@@ -75,7 +75,7 @@ Real Indian places, Indian phone format, WhatsApp-first contact, Indian English 
 One restrained hero parallax between sky, name and ridge; the trail line drawing as it enters view; feedback on user actions. No fade-up on every section. Honour `prefers-reduced-motion`.
 
 ## Quality floor
-- Header logo: `logo-mark.png` plus live text on small screens; `logo-full.png` in the footer only on a light panel
+- Header: full SVG logo on desktop and logo mark SVG on mobile; full SVG logo in the footer on a light panel
 - Tap targets 44px or more; visible focus; keyboard-usable menu; skip link
 - Mobile: a fixed bottom bar with Call and WhatsApp that does not cover form fields
 - Lighthouse mobile: 90+ performance, 95+ accessibility, SEO and best practices

@@ -15,7 +15,7 @@ const body = Mukta({ subsets: ["latin"], weight: ["400", "600"], variable: "--fo
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteSettings();
-  const { seo } = await getLaunchCopy(); return { metadataBase: siteUrl(), title: { default: seo.title, template: "%s | " + site.name }, description: seo.description, icons: { icon: "/brand/logo-mark.png" }, openGraph: { title: seo.title, description: seo.description, type: "website", locale: "en_IN" }, twitter: { card: "summary_large_image" } };
+  const { seo } = await getLaunchCopy(); return { metadataBase: siteUrl(), title: { default: seo.title, template: "%s | " + site.name }, description: seo.description, icons: { icon: "/images/lets-logo-mark.svg" }, openGraph: { title: seo.title, description: seo.description, type: "website", locale: "en_IN" }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

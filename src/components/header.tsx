@@ -37,16 +37,28 @@ export function Header({ site }: { site: SiteSettings }) {
   return (
     <header className={cls}>
       <div className="container header-inner">
-        <Link href="/" className="brand" onClick={() => setOpen(false)}>
+        <Link
+          href="/"
+          className="brand"
+          aria-label={site.logoAlt}
+          onClick={() => setOpen(false)}
+        >
           <Image
-            src="/brand/logo-mark.png"
+            src="/images/lets-logo.svg"
             alt=""
-            width={104}
-            height={40}
+            width={500}
+            height={244}
+            className="brand-full-logo"
+            priority
+          />
+          <Image
+            src="/images/lets-logo-mark.svg"
+            alt=""
+            width={500}
+            height={200}
             className="brand-mark"
             priority
           />
-          <span className="brand-text">{site.name}</span>
         </Link>
 
         <button

@@ -41,7 +41,13 @@ export function Footer({
         <div className="container footer-info-grid">
           <div className="footer-brand">
             <div className="logo-panel">
-              <Image src="/brand/logo-full.png" alt={site.logoAlt} width={176} height={88} />
+              <Image
+                src="/images/lets-logo.svg"
+                alt={site.logoAlt}
+                width={500}
+                height={244}
+                className="footer-logo"
+              />
             </div>
             <p>{site.tagline}</p>
             <div className="footer-socials" aria-label="Social media">

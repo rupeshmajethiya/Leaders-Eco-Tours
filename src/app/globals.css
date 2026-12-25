@@ -140,7 +140,6 @@ h3 {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
   color: #123326;
   text-decoration: none;
   font-family: var(--font-display), sans-serif;
@@ -153,11 +152,19 @@ h3 {
   padding: 0.2rem 0;
 }
 
-.brand-mark {
-  width: auto;
-  height: 36px;
+.brand-full-logo {
+  width: 176px;
+  height: auto;
   object-fit: contain;
   display: block;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 104px;
+  height: auto;
+  object-fit: contain;
+  display: none;
   flex-shrink: 0;
 }
 
@@ -1700,6 +1707,12 @@ h3 {
   object-fit: contain;
 }
 
+.footer-logo {
+  width: 176px;
+  height: auto;
+  display: block;
+}
+
 .footer-brand p {
   margin: 0.75rem 0 0;
   color: #355044;
@@ -1883,6 +1896,13 @@ h3 {
     gap: 0;
     min-height: 68px;
     padding-block: 0.5rem;
+  }
+  .brand-full-logo {
+    display: none;
+  }
+  .brand-mark {
+    width: 88px;
+    display: block;
   }
   .menu-toggle { display: inline-flex; }
   .primary-nav {
@@ -2132,13 +2152,6 @@ h3 {
   }
   .container {
     width: calc(100% - 2rem);
-  }
-  .brand {
-    font-size: 0.95rem;
-    gap: 0.5rem;
-  }
-  .brand-mark {
-    height: 28px;
   }
   .trail-track {
     margin-inline: -1rem;
