@@ -1786,10 +1786,10 @@ h3 {
 
 .footer-landscape {
   --footer-overlay-opacity: 0.45;
+  --footer-landscape-padding-block: 2.25rem 1.5rem;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 240px;
   display: flex;
   align-items: flex-end;
   background: #102a20;
@@ -1797,15 +1797,15 @@ h3 {
 }
 
 .footer-landscape-compact {
-  min-height: 120px;
+  --footer-landscape-padding-block: 1.5rem 1.25rem;
 }
 
 .footer-landscape-standard {
-  min-height: 160px;
+  --footer-landscape-padding-block: 2.25rem 1.5rem;
 }
 
 .footer-landscape-tall {
-  min-height: 210px;
+  --footer-landscape-padding-block: 3rem 2rem;
 }
 
 .footer-landscape-photo {
@@ -1823,7 +1823,7 @@ h3 {
 .footer-landscape-inner {
   position: relative;
   z-index: 1;
-  padding-block: 1rem;
+  padding-block: var(--footer-landscape-padding-block);
 }
 
 .copyright {
