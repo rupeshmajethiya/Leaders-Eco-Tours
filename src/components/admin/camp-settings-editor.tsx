@@ -59,7 +59,6 @@ export function CampSettingsEditor({ initial }: { initial: CampUiSettings }) {
     { key: "duration", label: "Duration label" },
     { key: "dates", label: "Dates label" },
     { key: "ageGroup", label: "Age group label" },
-    { key: "difficulty", label: "Difficulty label" },
     { key: "highlights", label: "Highlights heading" },
     { key: "inclusions", label: "Inclusions heading" },
     { key: "exclusions", label: "Exclusions heading" },

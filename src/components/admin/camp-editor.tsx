@@ -33,7 +33,6 @@ export type CampEditorInitial = {
   duration: string;
   dates: string;
   age_group: string;
-  difficulty: string;
   highlights: string[];
   inclusions: string[];
   exclusions: string[];
@@ -489,15 +488,6 @@ export function CampEditor({
               value={form.age_group}
               onChange={(e) => patch("age_group", e.target.value)}
               placeholder="e.g. 10 to 14 years"
-            />
-          </label>
-          <label>
-            Difficulty
-            <input
-              type="text"
-              value={form.difficulty}
-              onChange={(e) => patch("difficulty", e.target.value)}
-              placeholder="e.g. Easy / Moderate"
             />
           </label>
           <label>

@@ -32,7 +32,6 @@ export type PublicCampSummary = {
   shortSummary: string;
   duration: string;
   ageGroup: string;
-  difficulty: string;
   pricePaise: number | null;
   priceNote: string;
   heroImage: ResolvedMedia | null;
@@ -171,7 +170,7 @@ export async function getCampsInCategory(categoryId: string): Promise<PublicCamp
   const [{ data: links }, allCats] = await Promise.all([
     db
       .from("camp_category_links")
-      .select("sort_order, camps!inner(id, slug, name, location, short_summary, duration, age_group, difficulty, price_paise, price_note, hero_media_id, canonical_category_id, status, deleted_at)")
+      .select("sort_order, camps!inner(id, slug, name, location, short_summary, duration, age_group, price_paise, price_note, hero_media_id, canonical_category_id, status, deleted_at)")
       .eq("category_id", categoryId)
       .order("sort_order", { ascending: true }),
     getVisibleCategories()
@@ -197,7 +196,6 @@ export async function getCampsInCategory(categoryId: string): Promise<PublicCamp
       shortSummary: (c.short_summary as string) ?? "",
       duration: (c.duration as string) ?? "",
       ageGroup: (c.age_group as string) ?? "",
-      difficulty: (c.difficulty as string) ?? "",
       pricePaise: c.price_paise === null || c.price_paise === undefined ? null : Number(c.price_paise),
       priceNote: (c.price_note as string) ?? "",
       heroImage: c.hero_media_id ? (mediaMap.get(c.hero_media_id as string) ?? null) : null,
@@ -326,7 +324,6 @@ export async function resolvePublicCampPage(
     duration: (row.duration as string) ?? "",
     dates: (row.dates as string) ?? "",
     ageGroup: (row.age_group as string) ?? "",
-    difficulty: (row.difficulty as string) ?? "",
     highlights: Array.isArray(row.highlights) ? (row.highlights as string[]) : [],
     inclusions: Array.isArray(row.inclusions) ? (row.inclusions as string[]) : [],
     exclusions: Array.isArray(row.exclusions) ? (row.exclusions as string[]) : [],

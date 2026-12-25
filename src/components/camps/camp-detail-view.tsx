@@ -31,8 +31,7 @@ export function CampDetailView({
     camp.location ? { label: L.location, value: camp.location } : null,
     camp.duration ? { label: L.duration, value: camp.duration } : null,
     camp.dates ? { label: L.dates, value: camp.dates } : null,
-    camp.ageGroup ? { label: L.ageGroup, value: camp.ageGroup } : null,
-    camp.difficulty ? { label: L.difficulty, value: camp.difficulty } : null
+    camp.ageGroup ? { label: L.ageGroup, value: camp.ageGroup } : null
   ].filter((f): f is { label: string; value: string } => Boolean(f));
 
   const whatsappText = encodeURIComponent(

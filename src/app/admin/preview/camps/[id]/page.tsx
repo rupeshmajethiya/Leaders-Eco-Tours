@@ -88,7 +88,6 @@ export default async function AdminCampPreviewPage({
     duration: (row.duration as string) ?? "",
     dates: (row.dates as string) ?? "",
     ageGroup: (row.age_group as string) ?? "",
-    difficulty: (row.difficulty as string) ?? "",
     highlights: Array.isArray(row.highlights) ? (row.highlights as string[]) : [],
     inclusions: Array.isArray(row.inclusions) ? (row.inclusions as string[]) : [],
     exclusions: Array.isArray(row.exclusions) ? (row.exclusions as string[]) : [],

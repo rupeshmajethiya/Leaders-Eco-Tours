@@ -12,7 +12,6 @@ export type CampUiSettings = {
     duration: string;
     dates: string;
     ageGroup: string;
-    difficulty: string;
     highlights: string;
     inclusions: string;
     exclusions: string;
@@ -40,7 +39,6 @@ export const DEFAULT_CAMP_SETTINGS: CampUiSettings = {
     duration: "Duration",
     dates: "Dates",
     ageGroup: "Age Group",
-    difficulty: "Difficulty",
     highlights: "Highlights",
     inclusions: "What is Included",
     exclusions: "What is Not Included",
@@ -69,7 +67,6 @@ export function mergeCampSettings(raw: unknown): CampUiSettings {
       duration: r.detailLabels?.duration?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.duration,
       dates: r.detailLabels?.dates?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.dates,
       ageGroup: r.detailLabels?.ageGroup?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.ageGroup,
-      difficulty: r.detailLabels?.difficulty?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.difficulty,
       highlights: r.detailLabels?.highlights?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.highlights,
       inclusions: r.detailLabels?.inclusions?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.inclusions,
       exclusions: r.detailLabels?.exclusions?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.exclusions,
