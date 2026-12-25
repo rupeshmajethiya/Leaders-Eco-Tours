@@ -6,15 +6,13 @@ import {
   getContactImage,
   getSections,
   getProgrammes,
-  getSafety,
   getEnquiryCopy
 } from "@/lib/content";
 import { Hero } from "@/components/hero";
 import { CategoryCards } from "@/components/camps/category-cards";
 import {
   Introduction,
-  WhySection,
-  ParentSection
+  WhySection
 } from "@/components/sections";
 import { ContactSection } from "@/components/contact-section";
 import { getCampUiSettings, getVisibleCategories } from "@/lib/camps/queries";
@@ -30,7 +28,6 @@ export default async function Home() {
     contactImage,
     copy,
     programmes,
-    safety,
     enquiryCopy,
     campSettings,
     visibleCategories
@@ -41,7 +38,6 @@ export default async function Home() {
     getContactImage(),
     getSections(),
     getProgrammes(),
-    getSafety(),
     getEnquiryCopy(),
     getCampUiSettings(),
     getVisibleCategories()
@@ -58,7 +54,6 @@ export default async function Home() {
         sectionId="camps"
       />
       <WhySection copy={copy} />
-      <ParentSection copy={copy} safety={safety} />
       <ContactSection
         site={site}
         image={contactImage}
