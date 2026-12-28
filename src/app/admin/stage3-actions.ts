@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CONTENT_TAGS, logAudit } from "@/lib/admin/audit";
 import { pageInputSchema } from "@/lib/admin/page-blocks";
+import { volunteerUpdateSchema } from "@/lib/volunteers/schema";
 import type { ActionState } from "./actions";
 
 export async function savePageAction(payload: unknown): Promise<ActionState> {
@@ -114,4 +115,32 @@ export async function updateEnquiryAction(payload: unknown): Promise<ActionState
   });
   revalidatePath("/admin/enquiries");
   return { ok: true, message: "Enquiry updated." };
+}
+
+export async function updateVolunteerApplicationAction(payload: unknown): Promise<ActionState> {
+  const session = await requireAdmin("editor");
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, message: "Supabase not configured." };
+
+  const parsed = volunteerUpdateSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false, message: "Invalid volunteer application update." };
+  }
+
+  const { id, status, notes } = parsed.data;
+  const { error } = await supabase
+    .from("volunteer_applications")
+    .update({ status, notes, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, message: error.message };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "volunteer_application.update",
+    entityType: "volunteer_application",
+    entityId: id,
+    metadata: { status }
+  });
+  revalidatePath("/admin/volunteers");
+  return { ok: true, message: "Volunteer application updated." };
 }

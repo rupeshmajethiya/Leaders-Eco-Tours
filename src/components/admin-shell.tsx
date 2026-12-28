@@ -61,6 +61,9 @@ export async function AdminShell({
             <Link href="/admin/enquiries" className={active === "enquiries" ? "is-active" : undefined}>
               Enquiries
             </Link>
+            <Link href="/admin/volunteers" className={active === "volunteers" ? "is-active" : undefined}>
+              Volunteers
+            </Link>
             {session.role === "owner" && (
               <>
                 <Link href="/admin/departures" className={active === "departures" ? "is-active" : undefined}>

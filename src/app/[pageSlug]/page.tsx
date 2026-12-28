@@ -5,25 +5,37 @@ import { resolveMediaUrl } from "@/lib/content/media-url";
 import { RESERVED_PAGE_SLUGS, type PageBlock } from "@/lib/admin/page-blocks";
 import { PageBlocksRenderer, type ResolvedMediaMap } from "@/components/page-blocks-renderer";
 import { PageTitleStrip } from "@/components/page-title-strip";
+import { DEFAULT_CMS_PAGES } from "@/lib/content/programmes-pages";
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
 type Props = { params: Promise<{ pageSlug: string }> };
 
 async function getPublishedPage(slug: string) {
   if (RESERVED_PAGE_SLUGS.has(slug)) return null;
   const db = createSupabaseAdminClient();
-  if (!db) return null;
+  if (db) {
+    const { data } = await db
+      .from("pages")
+      .select("id, slug, title, seo_title, seo_description, blocks, status")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (data) return data;
+  }
 
-  const { data } = await db
-    .from("pages")
-    .select("id, slug, title, seo_title, seo_description, blocks, status")
-    .eq("slug", slug)
-    .eq("status", "published")
-    .is("deleted_at", null)
-    .maybeSingle();
-
-  return data;
+  const fallback = DEFAULT_CMS_PAGES[slug];
+  if (!fallback) return null;
+  return {
+    id: `default-${fallback.slug}`,
+    slug: fallback.slug,
+    title: fallback.title,
+    seo_title: fallback.seoTitle,
+    seo_description: fallback.seoDescription,
+    blocks: fallback.blocks,
+    status: "published"
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

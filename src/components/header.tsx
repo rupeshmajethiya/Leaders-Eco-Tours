@@ -19,11 +19,13 @@ import {
 export function Header({ site }: { site: SiteSettings }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const pendingHashTargetRef = useRef<string | null>(null);
   const prevPathnameRef = useRef<string | null>(null);
   const isCrossRoutePopstateRef = useRef(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -33,18 +35,32 @@ export function Header({ site }: { site: SiteSettings }) {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !openDropdownId) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (openDropdownId) {
+          setOpenDropdownId(null);
+          return;
+        }
         setOpen(false);
         requestAnimationFrame(() => {
           menuButtonRef.current?.focus({ preventScroll: true });
         });
       }
     };
+    const onPointerDown = (e: MouseEvent) => {
+      if (!openDropdownId) return;
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenDropdownId(null);
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    window.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [open, openDropdownId]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -115,7 +131,7 @@ export function Header({ site }: { site: SiteSettings }) {
   };
 
   return (
-    <header className={cls}>
+    <header ref={headerRef} className={cls}>
       <div className="container header-inner">
         <Link
           href="/"
@@ -161,6 +177,87 @@ export function Header({ site }: { site: SiteSettings }) {
 
         <nav id="primary-nav" className={open ? "primary-nav is-open" : "primary-nav"} aria-label="Primary">
           {site.navigation.map((item) => {
+            const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+            if (hasChildren) {
+              const isDropdownOpen = openDropdownId === item.id;
+              const menuId = `nav-submenu-${item.id}`;
+              return (
+                <div
+                  key={item.id}
+                  className={isDropdownOpen ? "nav-dropdown is-open" : "nav-dropdown"}
+                  onMouseEnter={() => {
+                    if (!open) setOpenDropdownId(item.id);
+                  }}
+                  onMouseLeave={() => {
+                    if (!open) setOpenDropdownId((curr) => (curr === item.id ? null : curr));
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="nav-dropdown-trigger"
+                    aria-expanded={isDropdownOpen}
+                    aria-haspopup="menu"
+                    aria-controls={menuId}
+                    onClick={() =>
+                      setOpenDropdownId((curr) => (curr === item.id ? null : item.id))
+                    }
+                  >
+                    <span>{item.label}</span>
+                    <svg
+                      className="nav-dropdown-chevron"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  <div id={menuId} className="nav-dropdown-menu" role="menu">
+                    {item.children!.map((child) => {
+                      const childHref = resolveNavigationHref(child.href);
+                      if (isExternalNavigationHref(childHref)) {
+                        return (
+                          <a
+                            key={child.id}
+                            href={childHref}
+                            role="menuitem"
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => {
+                              setOpenDropdownId(null);
+                              setOpen(false);
+                            }}
+                          >
+                            {child.label}
+                          </a>
+                        );
+                      }
+                      return (
+                        <Link
+                          key={child.id}
+                          href={childHref}
+                          role="menuitem"
+                          onClick={() => {
+                            pendingHashTargetRef.current = null;
+                            setOpenDropdownId(null);
+                            setOpen(false);
+                          }}
+                        >
+                          {child.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
+
             const href = resolveNavigationHref(item.href);
             const className = item.style === "button" ? "button button-header" : undefined;
             if (isExternalNavigationHref(href)) {
@@ -171,7 +268,10 @@ export function Header({ site }: { site: SiteSettings }) {
                   className={className}
                   target="_blank"
                   rel="noreferrer"
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    setOpenDropdownId(null);
+                    setOpen(false);
+                  }}
                 >
                   {item.label}
                 </a>
@@ -187,6 +287,7 @@ export function Header({ site }: { site: SiteSettings }) {
                   scroll={false}
                   className={className}
                   onClick={(e) => {
+                    setOpenDropdownId(null);
                     setOpen(false);
                     if (pathname === "/") {
                       e.preventDefault();
@@ -207,7 +308,10 @@ export function Header({ site }: { site: SiteSettings }) {
                   key={item.id}
                   href={href}
                   className={className}
-                  onClick={handleHomeTopClick}
+                  onClick={(e) => {
+                    setOpenDropdownId(null);
+                    handleHomeTopClick(e);
+                  }}
                 >
                   {item.label}
                 </Link>
@@ -221,6 +325,7 @@ export function Header({ site }: { site: SiteSettings }) {
                 className={className}
                 onClick={() => {
                   pendingHashTargetRef.current = null;
+                  setOpenDropdownId(null);
                   setOpen(false);
                 }}
               >

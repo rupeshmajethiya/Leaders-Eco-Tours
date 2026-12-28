@@ -119,6 +119,29 @@ export function PageBlocksRenderer({
               </section>
             );
 
+          case "cards": {
+            const validItems = block.items.filter((item) => item.title.trim().length > 0);
+            if (validItems.length === 0) return null;
+            const gridClass =
+              block.columns === "2" ? "cms-cards-grid is-two" : "cms-cards-grid is-three";
+            return (
+              <section key={block.id} className="cms-block cms-block-cards">
+                <div className="container">
+                  {block.heading && <h2 className="display-h2">{block.heading}</h2>}
+                  {block.subtitle && <p className="cms-subtitle">{block.subtitle}</p>}
+                  <div className={gridClass}>
+                    {validItems.map((item, i) => (
+                      <article key={i} className="cms-card-item">
+                        <h3>{item.title}</h3>
+                        {item.text && <p>{item.text}</p>}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          }
+
           case "cta":
             return (
               <section key={block.id} className="cms-block cms-block-forest">

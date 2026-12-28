@@ -14,6 +14,18 @@ export const navigationHrefSchema = z
     "Enter a relative path (e.g. /camps), section link (e.g. #contact), or full https:// URL."
   );
 
+export const navigationChildItemSchema = z.object({
+  id: z.string().trim().min(1, "Sub-item ID is required.").max(80),
+  label: z
+    .string()
+    .trim()
+    .min(1, "Sub-menu name cannot be blank.")
+    .max(60, "Sub-menu names must be 60 characters or fewer."),
+  href: navigationHrefSchema
+});
+
+export type NavigationChildItem = z.infer<typeof navigationChildItemSchema>;
+
 export const navigationItemSchema = z.object({
   id: z.string().trim().min(1, "Navigation item ID is required.").max(80),
   label: z
@@ -22,7 +34,8 @@ export const navigationItemSchema = z.object({
     .min(1, "Menu name cannot be blank.")
     .max(40, "Menu names must be 40 characters or fewer."),
   href: navigationHrefSchema,
-  style: z.enum(["link", "button"]).default("link")
+  style: z.enum(["link", "button"]).default("link"),
+  children: z.array(navigationChildItemSchema).max(10).optional()
 });
 
 export type NavigationItem = z.infer<typeof navigationItemSchema>;
@@ -79,9 +92,35 @@ export const DEFAULT_NAVIGATION_LABELS: NavigationLabels = {
 };
 
 export const DEFAULT_NAVIGATION_ITEMS: NavigationItem[] = [
-  { id: "programs", label: "Programs", href: "/camps", style: "link" },
+  { id: "home", label: "Home", href: "/", style: "link" },
+  { id: "programs", label: "Summer Camps 2027", href: "/camps", style: "link" },
+  {
+    id: "special-programmes",
+    label: "Special Programmes",
+    href: "/school-trips-educational-tours",
+    style: "link",
+    children: [
+      {
+        id: "school-trips",
+        label: "School Trips & Educational Tours",
+        href: "/school-trips-educational-tours"
+      },
+      {
+        id: "corporate-programmes",
+        label: "Corporate Programmes",
+        href: "/corporate-programmes"
+      },
+      {
+        id: "leadership-team-building",
+        label: "Leadership & Team Building Programmes",
+        href: "/leadership-team-building"
+      }
+    ]
+  },
+  { id: "volunteer", label: "Volunteer with Us", href: "/volunteer-with-us", style: "link" },
+  { id: "about-us", label: "About Us", href: "/about-us", style: "link" },
   { id: "contact", label: "Contact", href: "#contact", style: "link" },
-  { id: "enquire", label: "Enquire now", href: "#enquire-form", style: "button" }
+  { id: "enquire", label: "Enquire Now", href: "#enquire-form", style: "button" }
 ];
 
 function normalizeNavigationItem(item: NavigationItem): NavigationItem {

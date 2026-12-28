@@ -9,6 +9,7 @@ export const RESERVED_PAGE_SLUGS = new Set([
   "camps",
   "destinations",
   "privacy",
+  "volunteer-with-us",
   "robots.txt",
   "sitemap.xml",
   "opengraph-image",
@@ -87,6 +88,22 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     id: z.string().min(1).max(60),
+    type: z.literal("cards"),
+    heading: z.string().trim().max(160).default(""),
+    subtitle: z.string().trim().max(400).default(""),
+    columns: z.enum(["2", "3"]).default("3"),
+    items: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1).max(160),
+          text: z.string().trim().max(800).default("")
+        })
+      )
+      .max(24)
+      .default([])
+  }),
+  z.object({
+    id: z.string().min(1).max(60),
     type: z.literal("cta"),
     heading: z.string().trim().min(1).max(200),
     text: z.string().trim().max(600).default(""),
@@ -97,10 +114,12 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
 
 export type PageBlock = z.output<typeof pageBlockSchema>;
 
+export const EDITABLE_DEDICATED_PAGE_SLUGS = new Set(["volunteer-with-us"]);
+
 export const pageInputSchema = z.object({
   id: z.string().uuid().optional(),
   slug: slugSchema.refine(
-    (s) => !RESERVED_PAGE_SLUGS.has(s),
+    (s) => !RESERVED_PAGE_SLUGS.has(s) || EDITABLE_DEDICATED_PAGE_SLUGS.has(s),
     "This URL slug is reserved by the site."
   ),
   title: z.string().trim().min(2).max(160),

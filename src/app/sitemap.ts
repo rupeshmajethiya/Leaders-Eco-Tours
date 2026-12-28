@@ -11,6 +11,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     "/camps",
     ...campPaths,
+    "/school-trips-educational-tours",
+    "/corporate-programmes",
+    "/leadership-team-building",
+    "/volunteer-with-us",
+    "/about-us",
     "/privacy"
   ];
   return Array.from(new Set(routes)).map((path) => ({

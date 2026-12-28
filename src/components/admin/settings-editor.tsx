@@ -9,6 +9,7 @@ import {
 import {
   CORE_NAVIGATION_IDS,
   navigationHrefSchema,
+  type NavigationChildItem,
   type NavigationItem
 } from "@/lib/content/navigation";
 
@@ -117,6 +118,92 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
       next.splice(toIdx, 0, moved);
       return { ...prev, navigation_items: next };
     });
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const addNavChild = (parentIdx: number) => {
+    const newChild: NavigationChildItem = {
+      id: `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      label: "",
+      href: ""
+    };
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: prev.navigation_items.map((item, i) =>
+        i === parentIdx
+          ? { ...item, children: [...(item.children ?? []), newChild] }
+          : item
+      )
+    }));
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const patchNavChild = (
+    parentIdx: number,
+    childIdx: number,
+    patch: Partial<NavigationChildItem>
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: prev.navigation_items.map((item, i) => {
+        if (i !== parentIdx) return item;
+        const nextChildren = (item.children ?? []).map((child, j) =>
+          j === childIdx ? { ...child, ...patch } : child
+        );
+        return { ...item, children: nextChildren };
+      })
+    }));
+    setDirty(true);
+    setNavMsg(null);
+    setAllMsg(null);
+  };
+
+  const removeNavChild = (parentIdx: number, childIdx: number) => {
+    const child = form.navigation_items[parentIdx]?.children?.[childIdx];
+    const displayName = child?.label?.trim() || `dropdown item #${childIdx + 1}`;
+    if (
+      !window.confirm(
+        `Remove "${displayName}" from this dropdown menu? This will not delete the page. Click Save afterward to update the live website.`
+      )
+    ) {
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: prev.navigation_items.map((item, i) => {
+        if (i !== parentIdx) return item;
+        const nextChildren = (item.children ?? []).filter((_, j) => j !== childIdx);
+        return {
+          ...item,
+          children: nextChildren.length > 0 ? nextChildren : undefined
+        };
+      })
+    }));
+    setDirty(true);
+    setNavMsg({
+      ok: true,
+      message: `Removed "${displayName}". Click Save menu to update the live website.`
+    });
+    setAllMsg(null);
+  };
+
+  const moveNavChild = (parentIdx: number, fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    setForm((prev) => ({
+      ...prev,
+      navigation_items: prev.navigation_items.map((item, i) => {
+        if (i !== parentIdx) return item;
+        const children = [...(item.children ?? [])];
+        if (toIdx < 0 || toIdx >= children.length) return item;
+        const [moved] = children.splice(fromIdx, 1);
+        children.splice(toIdx, 0, moved);
+        return { ...item, children };
+      })
+    }));
     setDirty(true);
     setNavMsg(null);
     setAllMsg(null);
@@ -412,6 +499,97 @@ export function SettingsEditor({ initial }: { initial: SettingsModel }) {
                     />
                   </label>
                 </div>
+
+                {/* Dropdown sub-items editor (e.g. Special Programmes) */}
+                {item.style !== "button" && (
+                  <div className="admin-nav-children">
+                    {(item.children ?? []).length > 0 && (
+                      <div className="admin-nav-children-list">
+                        <span className="admin-muted">
+                          Dropdown entries ({(item.children ?? []).length}):
+                        </span>
+                        {(item.children ?? []).map((child, childIdx) => {
+                          const childList = item.children ?? [];
+                          const isChildBlank = child.label.trim().length === 0;
+                          const isChildInvalidHref =
+                            child.href.trim().length > 0 &&
+                            !navigationHrefSchema.safeParse(child.href).success;
+                          return (
+                            <div key={child.id} className="admin-nav-child-row">
+                              <div className="admin-form-grid">
+                                <label>
+                                  Sub-item Name
+                                  <input
+                                    type="text"
+                                    maxLength={60}
+                                    required
+                                    aria-invalid={isChildBlank}
+                                    placeholder="e.g. Corporate Programmes"
+                                    value={child.label}
+                                    onChange={(e) =>
+                                      patchNavChild(idx, childIdx, { label: e.target.value })
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  Sub-item Link / URL
+                                  <input
+                                    type="text"
+                                    maxLength={300}
+                                    required
+                                    aria-invalid={isChildInvalidHref}
+                                    placeholder="/corporate-programmes"
+                                    value={child.href}
+                                    onChange={(e) =>
+                                      patchNavChild(idx, childIdx, { href: e.target.value })
+                                    }
+                                  />
+                                </label>
+                              </div>
+                              <div className="admin-nav-item-actions">
+                                <button
+                                  type="button"
+                                  className="admin-mini-btn"
+                                  aria-label={`Move ${child.label || `sub-item ${childIdx + 1}`} up`}
+                                  onClick={() => moveNavChild(idx, childIdx, childIdx - 1)}
+                                  disabled={childIdx === 0 || isBusy}
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  className="admin-mini-btn"
+                                  aria-label={`Move ${child.label || `sub-item ${childIdx + 1}`} down`}
+                                  onClick={() => moveNavChild(idx, childIdx, childIdx + 1)}
+                                  disabled={childIdx === childList.length - 1 || isBusy}
+                                >
+                                  ↓
+                                </button>
+                                <button
+                                  type="button"
+                                  className="admin-mini-btn is-danger"
+                                  aria-label={`Remove ${child.label || `sub-item ${childIdx + 1}`}`}
+                                  onClick={() => removeNavChild(idx, childIdx)}
+                                  disabled={isBusy}
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      onClick={() => addNavChild(idx)}
+                      disabled={isBusy || (item.children?.length ?? 0) >= 10}
+                    >
+                      + Add Dropdown Item
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

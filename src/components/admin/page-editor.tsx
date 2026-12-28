@@ -28,7 +28,8 @@ function createBlock(type: PageBlock["type"]): PageBlock {
     case "gallery": return { id, type, mediaIds: [] };
     case "itinerary": return { id, type, heading: "Itinerary", items: [{ day: 1, title: "", text: "" }] };
     case "faq": return { id, type, heading: "Frequently asked questions", items: [{ question: "", answer: "" }] };
-    case "cta": return { id, type, heading: "", text: "", buttonLabel: "Enquire now", buttonHref: "/#contact" };
+    case "cards": return { id, type, heading: "", subtitle: "", columns: "3", items: [{ title: "", text: "" }] };
+    case "cta": return { id, type, heading: "", text: "", buttonLabel: "Enquire now", buttonHref: "/#enquire-form" };
   }
 }
 
@@ -167,6 +168,7 @@ export function PageEditor({
               <option value="gallery">Gallery</option>
               <option value="itinerary">Itinerary</option>
               <option value="faq">FAQ</option>
+              <option value="cards">Cards / List</option>
               <option value="cta">Call to action</option>
             </select>
             <button type="button" className="admin-link-btn" onClick={() => setBlocks((p) => [...p, createBlock(newType)])}>
@@ -273,6 +275,28 @@ export function PageEditor({
                       </div>
                     ))}
                     <button type="button" className="admin-mini-btn" onClick={() => updateBlock(idx, { ...block, items: [...block.items, { question: "", answer: "" }] })}>+ Add question</button>
+                  </div>
+                )}
+
+                {block.type === "cards" && (
+                  <div className="admin-stack">
+                    <div className="admin-form-grid">
+                      <label>Section heading<input value={block.heading} onChange={(e) => updateBlock(idx, { ...block, heading: e.target.value })} /></label>
+                      <label>Columns<select value={block.columns} onChange={(e) => updateBlock(idx, { ...block, columns: e.target.value as "2" | "3" })}><option value="3">3 columns</option><option value="2">2 columns</option></select></label>
+                      <label className="admin-full">Subtitle (optional)<input value={block.subtitle} onChange={(e) => updateBlock(idx, { ...block, subtitle: e.target.value })} /></label>
+                    </div>
+                    {block.items.map((item, j) => (
+                      <div key={j} className="admin-form-grid">
+                        <label className="admin-full">Card title<input value={item.title} onChange={(e) => updateBlock(idx, { ...block, items: block.items.map((x, k) => k === j ? { ...x, title: e.target.value } : x) })} /></label>
+                        <label className="admin-full">Description<textarea rows={2} value={item.text} onChange={(e) => updateBlock(idx, { ...block, items: block.items.map((x, k) => k === j ? { ...x, text: e.target.value } : x) })} /></label>
+                      </div>
+                    ))}
+                    <div className="admin-toolbar-actions">
+                      <button type="button" className="admin-mini-btn" onClick={() => updateBlock(idx, { ...block, items: [...block.items, { title: "", text: "" }] })}>+ Add card</button>
+                      {block.items.length > 1 && (
+                        <button type="button" className="admin-mini-btn is-danger" onClick={() => updateBlock(idx, { ...block, items: block.items.slice(0, -1) })}>Remove last</button>
+                      )}
+                    </div>
                   </div>
                 )}
 

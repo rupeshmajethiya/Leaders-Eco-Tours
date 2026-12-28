@@ -23,13 +23,18 @@ test("default navigation labels match existing site menu", () => {
     contact: "Contact",
     enquire: "Enquire now"
   });
-  assert.equal(DEFAULT_NAVIGATION_ITEMS.length, 3);
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[1].id, "contact");
-  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[1].href), "/#contact");
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[2].id, "enquire");
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[2].href, "#enquire-form");
-  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[2].href), "/#enquire-form");
-  assert.equal(DEFAULT_NAVIGATION_ITEMS[2].style, "button");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS.length, 7);
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[0].id, "home");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[1].id, "programs");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[2].id, "special-programmes");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[3].id, "volunteer");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[4].id, "about-us");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[5].id, "contact");
+  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[5].href), "/#contact");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[6].id, "enquire");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[6].href, "#enquire-form");
+  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[6].href), "/#enquire-form");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[6].style, "button");
 });
 
 test("mergeNavigationLabels preserves defaults and respects legacy camp navLabel", () => {
@@ -83,12 +88,20 @@ test("mergeNavigationItems falls back cleanly from legacy label object", () => {
     },
     "Ignored"
   );
-  assert.equal(items.length, 3);
+  assert.equal(items.length, 7);
   assert.deepEqual(
     items.map((item) => item.label),
-    ["Camps", "Contact Us", "Book Now"]
+    [
+      "Home",
+      "Camps",
+      "Special Programmes",
+      "Volunteer with Us",
+      "About Us",
+      "Contact Us",
+      "Book Now"
+    ]
   );
-  assert.equal(items[2].style, "button");
+  assert.equal(items[6].style, "button");
 });
 
 test("serializeNavigationStorage and mergeNavigationItems preserve custom items, edits, order, and button style", () => {
