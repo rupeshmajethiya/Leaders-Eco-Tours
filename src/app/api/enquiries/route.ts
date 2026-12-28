@@ -9,7 +9,11 @@ import { recordAnalyticsEvent } from "@/lib/analytics/track";
 
 function getClientIpHash(request: Request): { ip: string; key: string } {
   const forwarded = request.headers.get("x-forwarded-for") ?? "";
-  const ip = forwarded.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  const ip =
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    forwarded.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
   // Store only an in-memory hash as the rate-limit bucket key (never log or persist raw IP).
   const key = "enquiry:" + createHash("sha256").update(ip).digest("hex").slice(0, 16);
   return { ip, key };

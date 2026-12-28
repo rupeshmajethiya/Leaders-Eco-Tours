@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { normalisePhone, enquirySchema } from "../src/lib/enquiries/schema.ts";
 import { submitEnquiry } from "../src/lib/enquiries/submit.ts";
 import { enquiryCopy } from "../src/content/enquiry.ts";
@@ -10,11 +11,23 @@ const options = { mode: "whatsapp", whatsapp: "https://wa.me/919049804479", labe
 test("normalises Indian mobile numbers", () => {
   assert.equal(normalisePhone("90498 04479"), "+919049804479");
   assert.equal(normalisePhone("+91 90498 04479"), "+919049804479");
+  assert.equal(normalisePhone("+91-92235-96520"), "+919223596520");
+  assert.equal(normalisePhone("92235-96520"), "+919223596520");
   assert.throws(() => normalisePhone("123"));
 });
 test("schema validates consent, ranges and required fields", () => {
   assert.equal(enquirySchema.safeParse(valid).success, true);
-  for (const change of [{ consent: false }, { name: "A" }, { phone: "123" }, { ageGroup: "" }, { groupSize: 1001 }, { message: "a".repeat(501) }]) {
+  for (const change of [
+    { consent: false },
+    { name: "A" },
+    { phone: "123" },
+    { ageGroup: "" },
+    { groupSize: 1001 },
+    { message: "a".repeat(501) },
+    { programmeId: "p".repeat(81) },
+    { destinationId: "d".repeat(81) },
+    { preferredMonth: "m".repeat(33) }
+  ]) {
     assert.equal(enquirySchema.safeParse({ ...valid, ...change }).success, false);
   }
 });
@@ -52,14 +65,16 @@ test("returns WhatsApp URL even when /api/enquiries fails or rejects", async () 
   assert.equal(okApi.status, "whatsapp");
   assert.equal(okApi.saved, true);
 
-  for (const [status, body] of [
-    [400, { error: "validation", fields: { phone: "invalid" } }],
-    [429, {}],
-    [500, {}]
+  for (const [status, body, expectedReason] of [
+    [400, { error: "validation", fields: { turnstile: "invalid" } }, "turnstile"],
+    [400, { error: "validation", fields: { phone: "invalid" } }, "validation"],
+    [429, { error: "rate_limited" }, "rate_limited"],
+    [500, { error: "server" }, "server"]
   ]) {
     const res = await run("whatsapp", status, body);
     assert.equal(res.status, "whatsapp");
     assert.equal(res.saved, false);
+    assert.equal(res.reason, expectedReason);
     assert.ok(res.url.startsWith("https://wa.me/"));
   }
 
@@ -70,5 +85,24 @@ test("returns WhatsApp URL even when /api/enquiries fails or rejects", async () 
   });
   assert.equal(thrown.status, "whatsapp");
   assert.equal(thrown.saved, false);
+  assert.equal(thrown.reason, "network");
   assert.ok(thrown.url.startsWith("https://wa.me/"));
+});
+test("enquiry form guards duplicate submit, handles Turnstile states, and separates mode outcomes", () => {
+  const formSrc = fs.readFileSync(
+    new URL("../src/components/enquiry-form.tsx", import.meta.url),
+    "utf8"
+  );
+  const routeSrc = fs.readFileSync(
+    new URL("../src/app/api/enquiries/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.ok(formSrc.includes("submittingRef.current"));
+  assert.ok(formSrc.includes('setStatus("loading")'));
+  assert.ok(formSrc.includes('"error-callback"'));
+  assert.ok(formSrc.includes('"timeout-callback"'));
+  assert.ok(formSrc.includes('mode === "api"'));
+  assert.ok(formSrc.includes('setStatus(mode === "api" ? "error" : "whatsapp")'));
+  assert.ok(formSrc.includes("saveOutcome"));
+  assert.ok(routeSrc.includes("cf-connecting-ip"));
 });

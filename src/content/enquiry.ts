@@ -7,7 +7,16 @@ export const enquiryCopy = {
   apiButton: "Send enquiry",
   success: "Enquiry sent. We will contact you on the number you gave.",
   failurePrefix: "Your enquiry was not sent. Try again, or call",
-  loading: "Sending enquiry",
+  rateLimitedPrefix: "Too many enquiries right now. Please wait a few minutes, or call",
+  apiTurnstilePrefix: "Human verification could not be completed. Please try the check again, or call",
+  loading: "Sending enquiry...",
+  whatsappStatus: {
+    saving: "Opening WhatsApp and saving a copy of your enquiry...",
+    saved: "WhatsApp is ready and your enquiry has been saved for our team.",
+    notSavedPrefix: "WhatsApp opened with your enquiry, but our website could not save a copy. Please press Send in WhatsApp or call",
+    turnstileNotSavedPrefix: "WhatsApp opened with your enquiry, but human verification did not complete so no website copy was saved. Please press Send in WhatsApp or call",
+    rateLimitedPrefix: "WhatsApp opened with your enquiry, but too many enquiries were sent recently so no website copy was saved. Please press Send in WhatsApp or call"
+  },
   fallback: "Open WhatsApp with your enquiry",
   fields: {
     name: "Your name", phone: "Mobile number", enquirerType: "I am enquiring as",
@@ -27,6 +36,7 @@ export const enquiryCopy = {
     groupSize: "Enter a whole number from 1 to 1000.",
     message: "Keep your message to 500 characters or fewer.",
     consent: "Please agree to be contacted about this enquiry.",
+    turnstile: "Please complete the human verification check above.",
     general: "Check this field and try again."
   },
   privacy: {
