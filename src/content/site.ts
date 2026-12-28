@@ -2,9 +2,9 @@ export const site = {
   name: "LEADERS ECO TOURS",
   tagline: "Explore. Experience. Learn. Lead.",
   heroLine: { text: "Camps and educational journeys across India for children, teenagers, college students and school groups.", draft: true },
-  phone: "+91 90498 04479",
-  phoneHref: "tel:+919049804479",
-  whatsapp: "https://wa.me/919049804479",
+  phone: "+91 92235 96520",
+  phoneHref: "tel:+919223596520",
+  whatsapp: "https://wa.me/919223596520",
   email: "rupeshmajethiya@gmail.com",
   address: "",
   socialLinks: {

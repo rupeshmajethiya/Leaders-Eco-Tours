@@ -27,9 +27,10 @@ export async function POST(request: Request) {
   }
 
   // Real query to keep the Supabase free-tier database active
-  const { count: destinationsCount, error: pingErr } = await supabase
-    .from("destinations")
-    .select("id", { count: "exact", head: true });
+  const { count: campsCount, error: pingErr } = await supabase
+    .from("camps")
+    .select("id", { count: "exact", head: true })
+    .is("deleted_at", null);
   if (pingErr) {
     return NextResponse.json({ error: "db_ping_failed" }, { status: 500 });
   }
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    destinationsCount: destinationsCount ?? 0,
+    campsCount: campsCount ?? 0,
     releasedHolds: releasedHolds ?? 0,
     rolledEvents: rolledEvents ?? 0,
     ranAt: new Date().toISOString()

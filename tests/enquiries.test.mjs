@@ -18,24 +18,57 @@ test("schema validates consent, ranges and required fields", () => {
     assert.equal(enquirySchema.safeParse({ ...valid, ...change }).success, false);
   }
 });
-test("WhatsApp preserves ampersands, emoji and Marathi", async () => {
-  const result = await submitEnquiry(valid, options);
+test("WhatsApp preserves ampersands, emoji and Marathi and always calls /api/enquiries", async () => {
+  let called = false;
+  const result = await submitEnquiry(valid, {
+    ...options,
+    turnstileToken: "test-turnstile-token",
+    fetcher: async (url, init) => {
+      called = true;
+      assert.equal(url, "/api/enquiries");
+      assert.equal(init.keepalive, true);
+      const parsedBody = JSON.parse(init.body);
+      assert.equal(parsedBody.phone, "+919049804479");
+      assert.equal(parsedBody.turnstileToken, "test-turnstile-token");
+      return new Response(JSON.stringify({ id: "test-id" }), { status: 201 });
+    }
+  });
+  assert.equal(called, true);
   assert.equal(result.status, "whatsapp");
+  assert.equal(result.saved, true);
   const message = new URL(result.url).searchParams.get("text");
   assert.ok(message.includes(valid.name));
   assert.ok(message.includes(valid.message));
   assert.ok(message.includes("+919049804479"));
 });
-test("API handles success, validation and failure with a mock", async () => {
-  const run = (status, body) => submitEnquiry(valid, { ...options, mode: "api", fetcher: async (url, init) => {
-    assert.equal(url, "/api/enquiries");
-    assert.equal(JSON.parse(init.body).phone, "+919049804479");
-    return new Response(JSON.stringify(body), { status });
-  }});
-  assert.equal((await run(201, { id: "test" })).status, "success");
-  assert.equal((await run(400, { error: "validation", fields: { phone: "invalid" } })).status, "validation");
-  assert.equal((await run(429, {})).status, "error");
-  assert.equal((await run(500, {})).status, "error");
-  assert.equal((await submitEnquiry(valid, { ...options, mode: "api", fetcher: async () => { throw Error(); } })).status, "error");
-});
+test("returns WhatsApp URL even when /api/enquiries fails or rejects", async () => {
+  const run = (mode, status, body) => submitEnquiry(valid, {
+    ...options,
+    mode,
+    fetcher: async () => new Response(JSON.stringify(body), { status })
+  });
 
+  const okApi = await run("api", 201, { id: "test" });
+  assert.equal(okApi.status, "whatsapp");
+  assert.equal(okApi.saved, true);
+
+  for (const [status, body] of [
+    [400, { error: "validation", fields: { phone: "invalid" } }],
+    [429, {}],
+    [500, {}]
+  ]) {
+    const res = await run("whatsapp", status, body);
+    assert.equal(res.status, "whatsapp");
+    assert.equal(res.saved, false);
+    assert.ok(res.url.startsWith("https://wa.me/"));
+  }
+
+  const thrown = await submitEnquiry(valid, {
+    ...options,
+    mode: "api",
+    fetcher: async () => { throw new Error("network down"); }
+  });
+  assert.equal(thrown.status, "whatsapp");
+  assert.equal(thrown.saved, false);
+  assert.ok(thrown.url.startsWith("https://wa.me/"));
+});

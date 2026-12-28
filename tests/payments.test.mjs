@@ -116,3 +116,26 @@ test("booking SQL migration locks rows with FOR UPDATE and restricts RPCs to ser
   assert.ok(/revoke all on function public\.hold_departure_seats/i.test(sql));
   assert.ok(/grant execute on function public\.finalize_paid_booking.*to service_role/i.test(sql));
 });
+test("booking API rejects Draft or deleted linked camps before holding seats or creating a Razorpay order", () => {
+  const route = fs.readFileSync(
+    new URL("../src/app/api/bookings/create-order/route.ts", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(route, /camps\(status, deleted_at\)/);
+  assert.match(route, /if\s*\(depCheck\.camp_id\)/);
+  assert.match(route, /camp\.status !== "published"/);
+  assert.match(route, /camp\.deleted_at !== null/);
+  assert.match(route, /error: "departure_unavailable"/);
+
+  const campGuardIndex = route.indexOf("if (depCheck.camp_id)");
+  const holdIndex = route.indexOf('supabase.rpc("hold_departure_seats"');
+  const razorpayIndex = route.indexOf("createRazorpayOrder(");
+
+  assert.ok(campGuardIndex !== -1, "Camp validation must exist");
+  assert.ok(holdIndex !== -1, "Seat-hold RPC must exist");
+  assert.ok(razorpayIndex !== -1, "Razorpay order creation must exist");
+
+  assert.ok(campGuardIndex < holdIndex, "Camp validation must happen before seat holding");
+  assert.ok(campGuardIndex < razorpayIndex, "Camp validation must happen before Razorpay order creation");
+});

@@ -20,7 +20,8 @@ export async function saveDepartureAction(payload: unknown): Promise<ActionState
   const d = parsed.data;
   const price_paise = Math.round(d.price_rupees * 100);
   const row = {
-    destination_id: d.destination_id,
+    camp_id: d.camp_id || null,
+    destination_id: d.destination_id || null,
     programme_id: d.programme_id || null,
     start_date: d.start_date,
     end_date: d.end_date,
@@ -52,9 +53,17 @@ export async function saveDepartureAction(payload: unknown): Promise<ActionState
     action: d.id ? "departure.update" : "departure.create",
     entityType: "departure",
     entityId: savedId,
-    metadata: { destination_id: d.destination_id, price_paise, booking_open: d.booking_open }
+    metadata: {
+      camp_id: d.camp_id || null,
+      destination_id: d.destination_id || null,
+      price_paise,
+      booking_open: d.booking_open
+    }
   });
-  revalidatePath(`/destinations/${d.destination_id}`);
+  revalidatePath("/camps");
+  if (d.destination_id) {
+    revalidatePath(`/destinations/${d.destination_id}`);
+  }
   revalidatePath("/admin/departures");
   if (savedId) revalidatePath(`/book/${savedId}`);
   return { ok: true, message: "Departure saved." };

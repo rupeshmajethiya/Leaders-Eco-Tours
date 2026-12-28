@@ -10,17 +10,33 @@ export default async function AdminEnquiriesPage() {
   const session = await requireAdmin("editor");
   const supabase = await createSupabaseServerClient();
 
-  const { data } = supabase
+  const { data, error } = supabase
     ? await supabase
         .from("enquiries")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(300)
-    : { data: [] };
+    : { data: [], error: null };
+
+  if (error) {
+    console.error("Admin enquiries load failed:", {
+      code: error.code,
+      message: error.message
+    });
+  }
 
   return (
     <AdminShell session={session} active="enquiries" title="Enquiries">
-      <EnquiryInbox rows={(data ?? []) as EnquiryInboxRow[]} />
+      {error ? (
+        <section className="admin-empty-panel" role="alert">
+          <h2>Could not load enquiries</h2>
+          <p className="admin-error">
+            The database query failed{error.code ? ` (${error.code})` : ""}. Check Cloudflare Worker logs for details.
+          </p>
+        </section>
+      ) : (
+        <EnquiryInbox rows={(data ?? []) as EnquiryInboxRow[]} />
+      )}
     </AdminShell>
   );
 }

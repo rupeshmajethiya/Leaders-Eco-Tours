@@ -42,10 +42,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "server" }, { status: 500 });
   }
 
+  const d = parsed.data;
+
+  // Verify departure & linked camp status server-side before holding seats
+  const { data: depCheck } = await supabase
+    .from("departures")
+    .select("id, camp_id, status, booking_open, deleted_at, camps(status, deleted_at)")
+    .eq("id", d.departureId)
+    .maybeSingle();
+
+  if (!depCheck || depCheck.deleted_at !== null || depCheck.status !== "published" || !depCheck.booking_open) {
+    return NextResponse.json({ error: "departure_unavailable" }, { status: 404 });
+  }
+
+  if (depCheck.camp_id) {
+    const camp = depCheck.camps as unknown as { status: string; deleted_at: string | null } | null;
+    if (!camp || camp.status !== "published" || camp.deleted_at !== null) {
+      return NextResponse.json({ error: "departure_unavailable" }, { status: 404 });
+    }
+  }
+
   // Opportunistically release expired holds before attempting to lock seats
   await supabase.rpc("release_expired_holds");
 
-  const d = parsed.data;
   const { data: holdRows, error: holdErr } = await supabase.rpc("hold_departure_seats", {
     p_departure_id: d.departureId,
     p_payer_name: d.payerName,

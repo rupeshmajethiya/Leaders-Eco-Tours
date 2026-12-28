@@ -17,19 +17,36 @@ export default async function BookDeparturePage({
     createSupabaseAdminClient(),
     getSiteSettings()
   ]);
-  if (!supabase) notFound();
+  console.log("[BOOKING PAGE] Admin client available:", Boolean(supabase));
+if (!supabase) notFound();
 
-  const { data: dep } = await supabase
+  const { data: dep, error: departureError } = await supabase
     .from("departures")
-    .select("id, destination_id, programme_id, start_date, end_date, price_paise, capacity, seats_held, seats_booked, age_group, booking_open, status, destinations(name, slug, state)")
+    .select("id, camp_id, destination_id, programme_id, start_date, end_date, price_paise, capacity, seats_held, seats_booked, age_group, booking_open, status, camps(name, slug, status, deleted_at), destinations(name, slug, state)")
     .eq("id", departureId)
     .eq("status", "published")
     .is("deleted_at", null)
     .maybeSingle();
 
+    console.log("[BOOKING PAGE] Departure lookup:", {
+  requestedId: departureId,
+  found: Boolean(dep),
+  error: departureError?.message ?? null
+});
+
+if (departureError) {
+  console.error("[BOOKING PAGE] Departure query failed:", departureError);
+}
+
   if (!dep) notFound();
 
+  const camp = dep.camps as unknown as { name: string; slug: string; status: string; deleted_at: string | null } | null;
+  if (dep.camp_id && (!camp || camp.status !== "published" || camp.deleted_at !== null)) {
+    notFound();
+  }
+
   const dest = dep.destinations as unknown as { name: string; slug: string; state: string } | null;
+  const displayTitle = camp?.name ?? dest?.name ?? "Camp booking";
   const available = Math.max(0, (dep.capacity as number) - (dep.seats_held as number) - (dep.seats_booked as number));
   const isTestMode = (process.env.RAZORPAY_KEY_ID ?? "").startsWith("rzp_test_");
 
@@ -40,7 +57,7 @@ export default async function BookDeparturePage({
   return (
     <main id="main">
       <PageTitleStrip
-        title={dest?.name ?? "Camp booking"}
+        title={displayTitle}
         description={summaryLine}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Camps", href: "/camps" }]}
       />
@@ -63,7 +80,7 @@ export default async function BookDeparturePage({
           ) : (
             <BookingCheckout
               departureId={dep.id as string}
-              destinationName={dest?.name ?? "Camp"}
+              destinationName={displayTitle}
               pricePaise={dep.price_paise as number}
               availableSeats={available}
               phoneDisplay={site.phone}

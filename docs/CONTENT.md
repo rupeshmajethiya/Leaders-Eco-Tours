@@ -84,9 +84,9 @@ Show items 1, 2, 3, 4 and 7 here. Items 5 and 6 appear in the next section.
 Any phone-chat illustration must be clearly labelled "Example", with no invented names, times or quotes.
 
 ## Contact Us
-- Phone / WhatsApp: +91 90498 04479 (temporary, will change: define it once)
-- Call link: `tel:+919049804479`
-- WhatsApp link: `https://wa.me/919049804479?text=` + URL-encoded message
+- Phone / WhatsApp: +91 92235 96520 (temporary, will change: define it once)
+- Call link: `tel:+919223596520`
+- WhatsApp link: `https://wa.me/919223596520?text=` + URL-encoded message
 - Email and address: empty for now; render nothing
 
 ## Form text
@@ -96,7 +96,7 @@ Any phone-chat illustration must be clearly labelled "Example", with no invented
 - Note under button: WhatsApp opens with your details filled in. Press send there to reach us.
 - Button (API mode): Send enquiry
 - Success (API mode): Enquiry sent. We will contact you on the number you gave.
-- Failure: Your enquiry was not sent. Try again, or call +91 90498 04479.
+- Failure: Your enquiry was not sent. Try again, or call +91 92235 96520.
 
 ## Footer
 Logo, tagline, section links, phone, WhatsApp, Privacy, copyright with current year.

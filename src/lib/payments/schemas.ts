@@ -56,7 +56,8 @@ export const verifyCheckoutSchema = z.object({
 export const departureAdminSchema = z
   .object({
     id: z.string().uuid().optional(),
-    destination_id: z.string().trim().min(1).max(80),
+    camp_id: z.string().uuid("Select a valid camp.").nullable().optional(),
+    destination_id: z.string().trim().max(80).nullable().optional(),
     programme_id: z.string().trim().max(80).nullable().optional(),
     start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD date."),
     end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD date."),
@@ -65,6 +66,10 @@ export const departureAdminSchema = z
     age_group: z.string().trim().max(80).default(""),
     booking_open: z.boolean().default(false),
     status: contentStatusSchema.default("draft")
+  })
+  .refine((d) => Boolean(d.camp_id || d.destination_id), {
+    message: "Select a camp (or legacy destination) for this departure.",
+    path: ["camp_id"]
   })
   .refine((d) => d.end_date >= d.start_date, {
     message: "End date must be on or after start date.",

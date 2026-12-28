@@ -1,0 +1,43 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": "worker.ts",
+	"name": "leaders-eco-tours",
+	// Required Cloudflare production configuration (configure via `wrangler secret put` / dashboard; never store values here):
+	//   Secrets: CRON_SECRET, SUPABASE_SERVICE_ROLE_KEY
+	//   Environment variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+	"secrets": {
+		"required": ["CRON_SECRET", "SUPABASE_SERVICE_ROLE_KEY"]
+	},
+	"compatibility_date": "2026-12-23",
+	"triggers": {
+  "crons": ["0 * * * *"]
+},
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding, the service name must match the worker name
+			// see https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "leaders-eco-tours"
+		}
+	],
+	"images": {
+		// Enable image optimization
+		// see https://opennext.js.org/cloudflare/howtos/image
+		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": true
+		}
+	}
+}

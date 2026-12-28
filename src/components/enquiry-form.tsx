@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitEnquiry } from "@/lib/enquiries/submit";
+import { enquirySchema } from "@/lib/enquiries/schema";
+import { enquiryWhatsAppLink } from "@/lib/enquiries/whatsapp";
 import type { getEnquiryCopy, getProgrammes, getDestinations, getSiteSettings } from "@/lib/content";
 type Copy = Awaited<ReturnType<typeof getEnquiryCopy>>;
 type Site = Awaited<ReturnType<typeof getSiteSettings>>;
@@ -29,7 +31,7 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
   useEffect(() => {
-    if (mode !== "api" || !turnstileSiteKey || !turnstileRef.current) return;
+    if (!turnstileSiteKey || !turnstileRef.current) return;
     const mount = () => {
       if (!window.turnstile || !turnstileRef.current || widgetIdRef.current) return;
       widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
@@ -55,7 +57,7 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
     script.addEventListener("load", mount);
     document.head.appendChild(script);
     return () => script.removeEventListener("load", mount);
-  }, [mode, turnstileSiteKey]);
+  }, [turnstileSiteKey]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,28 +70,35 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
       groupSize: text("groupSize") ? Number(text("groupSize")) : undefined,
       message: text("message") || undefined, consent: data.get("consent") === "on"
     };
-    setErrors({}); setStatus("loading"); setLink("");
-    const result = await submitEnquiry(input, {
+    const parsed = enquirySchema.safeParse(input);
+    if (!parsed.success) {
+      const fields = Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), "invalid"]));
+      setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key in copy.errors ? copy.errors[key as keyof typeof copy.errors] : copy.errors.general])));
+      setStatus("idle");
+      const first = Object.keys(fields)[0];
+      form.querySelector<HTMLElement>('[name="' + first + '"]')?.focus();
+      return;
+    }
+
+    // Start saving immediately with keepalive, then open WhatsApp synchronously
+    // inside the user gesture to prevent popup blocking.
+    const waUrl = enquiryWhatsAppLink(parsed.data, site.whatsapp, copy.messageLabels);
+    setErrors({});
+    setLink(waUrl);
+    setStatus("whatsapp");
+    const savePromise = submitEnquiry(input, {
       mode,
       whatsapp: site.whatsapp,
       labels: copy.messageLabels,
       turnstileToken: turnstileToken || undefined,
       website: text("website") || undefined
     });
-    if (result.status === "validation") {
-      setErrors(Object.fromEntries(Object.keys(result.fields).map(key => [key, key in copy.errors ? copy.errors[key as keyof typeof copy.errors] : copy.errors.general])));
-      setStatus("idle");
-      const first = Object.keys(result.fields)[0];
-      form.querySelector<HTMLElement>('[name="' + first + '"]')?.focus();
-    } else if (result.status === "whatsapp") {
-      setLink(result.url); setStatus("whatsapp");
-      window.open(result.url, "_blank", "noopener,noreferrer");
-    } else {
-      setStatus(result.status === "success" ? "success" : "error");
-      if (widgetIdRef.current && window.turnstile) {
-        window.turnstile.reset(widgetIdRef.current);
-        setTurnstileToken("");
-      }
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+
+    await savePromise;
+    if (widgetIdRef.current && window.turnstile) {
+      window.turnstile.reset(widgetIdRef.current);
+      setTurnstileToken("");
     }
   }
   const error = (key: string) => errors[key] && <span className="field-error" id={key + "-error"}>{errors[key]}</span>;
@@ -123,7 +132,7 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
       <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
     </div>
     <div className="consent-field"><label><input {...attrs("consent")} type="checkbox" /><span>{copy.consent}</span></label>{error("consent")}</div>
-    {mode === "api" && turnstileSiteKey && <div ref={turnstileRef} className="turnstile-box" />}
+    {turnstileSiteKey && <div ref={turnstileRef} className="turnstile-box" />}
     <button className="button form-submit" type="submit" disabled={status === "loading"}>{status === "loading" ? copy.loading : mode === "whatsapp" ? copy.whatsappButton : copy.apiButton}</button>
     {mode === "whatsapp" && <p className="form-note">{copy.whatsappNote}</p>}
     <div aria-live="polite" className="form-status">
