@@ -137,7 +137,7 @@ export const getVisibleCategories = unstable_cache(
     }));
   },
   ["visible-camp-categories-v1"],
-  { tags: [CONTENT_TAGS.campCategories, CONTENT_TAGS.camps, CONTENT_TAGS.media], revalidate: 3600 }
+  { tags: [CONTENT_TAGS.campCategories, CONTENT_TAGS.camps, CONTENT_TAGS.media], revalidate: 60 }
 );
 
 export async function resolveCategorySlug(
