@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import {
   extractErrorCode,
@@ -145,4 +146,41 @@ test("empty signed URL with no error retries once and marks repeated empty as tr
   const transientFailure = emptyOutcome.error ? isTransientError(emptyOutcome.error) : true;
   assert.equal(transientFailure, true);
   assert.equal(shouldCacheCategoryResult({ transientFailure }), false);
+});
+
+test("Too many subrequests error is NOT retried", async () => {
+  const err = new Error(
+    "Too many subrequests by single Worker invocation. To configure this limit, refer to https://developers.cloudflare.com/workers/wrangler/configuration/#limits"
+  );
+  assert.equal(isTransientError(err), false);
+
+  let calls = 0;
+  const logs = [];
+  await assert.rejects(() =>
+    retryOnce(
+      "sign:subrequest-limit",
+      async () => {
+        calls += 1;
+        throw err;
+      },
+      { onLog: (msg, meta) => logs.push({ msg, meta }) }
+    )
+  );
+  assert.equal(calls, 1);
+  assert.match(logs[0].msg, /permanent error, skipping retry/);
+});
+
+test("homepage uses lightweight dropdown loaders, cached settings, and batch category signing", () => {
+  const page = fs.readFileSync("src/app/page.tsx", "utf8");
+  assert.match(page, /getProgrammeOptions\(\)/);
+  assert.match(page, /getDestinationOptions\(\)/);
+  assert.doesNotMatch(page, /getProgrammes\(\)/);
+  assert.doesNotMatch(page, /getDestinations\(\)/);
+
+  const contentIndex = fs.readFileSync("src/lib/content/index.ts", "utf8");
+  assert.match(contentIndex, /import \{ cache \} from "react";/);
+  assert.match(contentIndex, /const fetchSettingsRow = cache\(/);
+
+  const queries = fs.readFileSync("src/lib/camps/queries.ts", "utf8");
+  assert.match(queries, /resolveMediaUrlsBatch\(/);
 });

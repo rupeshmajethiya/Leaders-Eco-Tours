@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitEnquiry, type EnquirySaveReason } from "@/lib/enquiries/submit";
 import { enquirySchema } from "@/lib/enquiries/schema";
 import { enquiryWhatsAppLink } from "@/lib/enquiries/whatsapp";
-import type { getEnquiryCopy, getProgrammes, getDestinations, getSiteSettings } from "@/lib/content";
+import type { getEnquiryCopy, getSiteSettings } from "@/lib/content";
 type Copy = Awaited<ReturnType<typeof getEnquiryCopy>>;
 type Site = Awaited<ReturnType<typeof getSiteSettings>>;
-type Programmes = Awaited<ReturnType<typeof getProgrammes>>;
-type Destinations = Awaited<ReturnType<typeof getDestinations>>;
+type DropdownOption = { id: string; name: string };
+type Programmes = DropdownOption[];
+type Destinations = DropdownOption[];
 
 declare global {
   interface Window {

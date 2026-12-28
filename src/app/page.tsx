@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import {
-  getDestinations,
+  getDestinationOptions,
   getSiteSettings,
   getHeroImage,
   getContactImage,
   getSections,
-  getProgrammes,
+  getProgrammeOptions,
   getEnquiryCopy
 } from "@/lib/content";
 import { Hero } from "@/components/hero";
@@ -33,11 +33,11 @@ export default async function Home() {
     visibleCategories
   ] = await Promise.all([
     getSiteSettings(),
-    getDestinations(),
+    getDestinationOptions(),
     getHeroImage(),
     getContactImage(),
     getSections(),
-    getProgrammes(),
+    getProgrammeOptions(),
     getEnquiryCopy(),
     getCampUiSettings(),
     getVisibleCategories()

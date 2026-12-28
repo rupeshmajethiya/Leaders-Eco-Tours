@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { sections } from "@/content/sections";
 import { site as staticSite } from "@/content/site";
@@ -14,7 +15,7 @@ import {
 } from "@/content/imagery";
 import { imageCredits, imageCreditsCopy } from "@/content/credits";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { resolveMediaUrl } from "@/lib/content/media-url";
+import { resolveMediaUrl, resolveMediaUrlsBatch } from "@/lib/content/media-url";
 import {
   extractErrorCode,
   isTransientError,
@@ -102,27 +103,38 @@ type DbItineraryDayRow = {
   activities: string[] | null;
 };
 
-async function fetchPublishedMediaMap(): Promise<Map<string, DbMediaRow & { url: string }>> {
+async function fetchPublishedMediaMap(
+  neededIds?: string[]
+): Promise<Map<string, DbMediaRow & { url: string }>> {
   const map = new Map<string, DbMediaRow & { url: string }>();
+  const uniqueIds = neededIds
+    ? Array.from(new Set(neededIds.filter(Boolean)))
+    : null;
+  if (uniqueIds && uniqueIds.length === 0) return map;
+
   const db = createSupabaseAdminClient();
   if (!db) return map;
-  const { data } = await db
+  let query = db
     .from("media")
     .select("id, path, alt, credit, author, license, license_url, source_url, illustrative, consent_confirmed")
     .is("deleted_at", null)
     .eq("consent_confirmed", true);
+  if (uniqueIds) {
+    query = query.in("id", uniqueIds);
+  }
+  const { data } = await query;
 
-  if (!data) return map;
-  await Promise.all(
-    (data as DbMediaRow[]).map(async (row) => {
-      const url = await resolveMediaUrl(row.path);
-      if (url) map.set(row.id, { ...row, url });
-    })
-  );
+  if (!data || data.length === 0) return map;
+  const rows = data as DbMediaRow[];
+  const { urls } = await resolveMediaUrlsBatch(rows.map((r) => r.path));
+  for (const row of rows) {
+    const url = urls.get(row.path);
+    if (url) map.set(row.id, { ...row, url });
+  }
   return map;
 }
 
-async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
+const fetchSettingsRow = cache(async (): Promise<DbSettingsRow | null> => {
   const db = createSupabaseAdminClient();
   if (!db) return null;
   const { data, error } = await db
@@ -149,7 +161,7 @@ async function fetchSettingsRow(): Promise<DbSettingsRow | null> {
   }
   if (!data) return null;
   return data;
-}
+});
 
 async function fetchPublishedProgrammes(): Promise<(Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } })[] | null> {
   const db = createSupabaseAdminClient();
@@ -161,7 +173,10 @@ async function fetchPublishedProgrammes(): Promise<(Programme & { image: { src: 
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
   if (error || !data || data.length === 0) return null;
-  const mediaMap = await fetchPublishedMediaMap();
+  const mediaIds = (data as DbProgrammeRow[])
+    .map((row) => row.cover_media_id)
+    .filter((id): id is string => Boolean(id));
+  const mediaMap = await fetchPublishedMediaMap(mediaIds);
   return (data as DbProgrammeRow[]).map((row): Programme & { image: { src: string; alt: string; subject: string; illustrative?: boolean } } => {
     const media = row.cover_media_id ? mediaMap.get(row.cover_media_id) : undefined;
     const fallback = programmeImage(row.name);
@@ -192,7 +207,10 @@ const getCachedDestinations = unstable_cache(
       .order("sort_order", { ascending: true });
     if (error || !data || data.length === 0) return null;
 
-    const mediaMap = await fetchPublishedMediaMap();
+    const destMediaIds = (data as DbDestinationRow[])
+      .map((row) => row.cover_media_id)
+      .filter((id): id is string => Boolean(id));
+    const mediaMap = await fetchPublishedMediaMap(destMediaIds);
     const { data: itineraries } = await db
       .from("itineraries")
       .select("id, destination_id")
@@ -310,6 +328,50 @@ export async function getSiteSettings() {
       youtube: socials.youtube ?? ""
     }
   };
+}
+
+export type DropdownOption = { id: string; name: string };
+
+/**
+ * Lightweight dropdown loaders for the homepage Enquiry Form.
+ * Fetches only `id` and `name` — zero `media` queries and zero Storage signing subrequests.
+ */
+export async function getProgrammeOptions(): Promise<DropdownOption[]> {
+  const db = createSupabaseAdminClient();
+  if (db) {
+    const { data, error } = await db
+      .from("programmes")
+      .select("id, name")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true });
+    if (!error && data && data.length > 0) {
+      return data.map((r) => ({ id: r.id as string, name: r.name as string }));
+    }
+  }
+  return staticProgrammes
+    .filter((item) => item.published)
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({ id: item.id, name: item.name }));
+}
+
+export async function getDestinationOptions(): Promise<DropdownOption[]> {
+  const db = createSupabaseAdminClient();
+  if (db) {
+    const { data, error } = await db
+      .from("destinations")
+      .select("id, name")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true });
+    if (!error && data && data.length > 0) {
+      return data.map((r) => ({ id: r.id as string, name: r.name as string }));
+    }
+  }
+  return staticDestinations
+    .filter((item) => item.published)
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({ id: item.id, name: item.name }));
 }
 
 export async function getProgrammes() {

@@ -68,6 +68,7 @@ export function isTransientError(err: unknown): boolean {
 
   const msg = sanitizeErrorMessage(err).toLowerCase();
   if (
+    msg.includes("too many subrequests") ||
     msg.includes("object not found") ||
     msg.includes("not found") ||
     msg.includes("unauthorized") ||

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { resolveMediaUrlDetailed } from "@/lib/content/media-url";
+import { resolveMediaUrlsBatch } from "@/lib/content/media-url";
 import {
   extractErrorCode,
   isTransientError,
@@ -104,22 +104,16 @@ async function fetchMediaMapDetailed(
     transientFailure = true;
   }
 
-  await Promise.all(
-    queryOutcome.rows.map(async (row) => {
-      const resolved = await resolveMediaUrlDetailed(row.path);
-      if (resolved.url) {
-        map.set(row.id, { id: row.id, url: resolved.url, alt: row.alt });
-      } else {
-        if (resolved.transientFailure) {
-          transientFailure = true;
-        }
-        console.warn("[camps] failed to resolve media URL", {
-          mediaId: row.id,
-          transient: String(resolved.transientFailure)
-        });
-      }
-    })
-  );
+  const batchResult = await resolveMediaUrlsBatch(queryOutcome.rows.map((r) => r.path));
+  if (batchResult.transientFailure) {
+    transientFailure = true;
+  }
+  for (const row of queryOutcome.rows) {
+    const url = batchResult.urls.get(row.path);
+    if (url) {
+      map.set(row.id, { id: row.id, url, alt: row.alt });
+    }
+  }
   return { map, transientFailure };
 }
 
