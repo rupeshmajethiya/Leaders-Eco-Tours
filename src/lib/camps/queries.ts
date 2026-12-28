@@ -1,6 +1,13 @@
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { resolveMediaUrl } from "@/lib/content/media-url";
+import { resolveMediaUrlDetailed } from "@/lib/content/media-url";
+import {
+  extractErrorCode,
+  isTransientError,
+  retryOnce,
+  sanitizeErrorMessage,
+  shouldCacheCategoryResult
+} from "@/lib/content/retry";
 import { CONTENT_TAGS } from "@/lib/admin/audit";
 import {
   DEFAULT_CAMP_SETTINGS,
@@ -55,27 +62,69 @@ export type PublicCampDetail = PublicCampSummary & {
   seoDescription: string;
 };
 
-async function fetchMediaMap(ids: string[]): Promise<Map<string, ResolvedMedia>> {
+async function fetchMediaMapDetailed(
+  ids: string[]
+): Promise<{ map: Map<string, ResolvedMedia>; transientFailure: boolean }> {
   const map = new Map<string, ResolvedMedia>();
   const unique = Array.from(new Set(ids.filter(Boolean)));
-  if (unique.length === 0) return map;
+  if (unique.length === 0) return { map, transientFailure: false };
   const db = createSupabaseAdminClient();
-  if (!db) return map;
+  if (!db) return { map, transientFailure: true };
 
-  const { data } = await db
-    .from("media")
-    .select("id, path, alt")
-    .in("id", unique)
-    .is("deleted_at", null)
-    .eq("consent_confirmed", true);
+  let transientFailure = false;
+  const queryOutcome = await retryOnce(
+    "camps:media_rows",
+    async () => {
+      const { data: rows, error } = await db
+        .from("media")
+        .select("id, path, alt")
+        .in("id", unique)
+        .is("deleted_at", null)
+        .eq("consent_confirmed", true);
+      if (error) {
+        console.warn("[camps] media query error", {
+          count: String(unique.length),
+          code: extractErrorCode(error) ?? "query_error",
+          reason: sanitizeErrorMessage(error)
+        });
+        return { rows: [] as Array<{ id: string; path: string; alt: string }>, error };
+      }
+      return { rows: (rows ?? []) as Array<{ id: string; path: string; alt: string }>, error: null };
+    },
+    {
+      // Only retry when Supabase returned a transient error; missing/deleted/unconsented rows are permanent.
+      shouldRetryValue: (res) => Boolean(res.error && isTransientError(res.error))
+    }
+  ).catch((err) => {
+    transientFailure = isTransientError(err);
+    return { rows: [] as Array<{ id: string; path: string; alt: string }>, error: err };
+  });
+
+  if (queryOutcome.error && isTransientError(queryOutcome.error)) {
+    transientFailure = true;
+  }
 
   await Promise.all(
-    (data ?? []).map(async (row) => {
-      const url = await resolveMediaUrl(row.path as string);
-      if (url) map.set(row.id as string, { id: row.id as string, url, alt: row.alt as string });
+    queryOutcome.rows.map(async (row) => {
+      const resolved = await resolveMediaUrlDetailed(row.path);
+      if (resolved.url) {
+        map.set(row.id, { id: row.id, url: resolved.url, alt: row.alt });
+      } else {
+        if (resolved.transientFailure) {
+          transientFailure = true;
+        }
+        console.warn("[camps] failed to resolve media URL", {
+          mediaId: row.id,
+          transient: String(resolved.transientFailure)
+        });
+      }
     })
   );
-  return map;
+  return { map, transientFailure };
+}
+
+async function fetchMediaMap(ids: string[]): Promise<Map<string, ResolvedMedia>> {
+  return (await fetchMediaMapDetailed(ids)).map;
 }
 
 export const getCampUiSettings = unstable_cache(
@@ -93,52 +142,114 @@ export const getCampUiSettings = unstable_cache(
   { tags: [CONTENT_TAGS.settings, CONTENT_TAGS.camps], revalidate: 3600 }
 );
 
-export const getVisibleCategories = unstable_cache(
-  async (): Promise<PublicCampCategory[]> => {
-    const db = createSupabaseAdminClient();
-    if (!db) return [];
+class IncompleteCategoryMediaError extends Error {
+  constructor(public readonly categories: PublicCampCategory[]) {
+    super("Incomplete category media");
+    this.name = "IncompleteCategoryMediaError";
+  }
+}
 
-    const { data: cats, error } = await db
-      .from("camp_categories")
-      .select("id, slug, name, intro, card_media_id, banner_media_id, sort_order, seo_title, seo_description")
-      .eq("visible", true)
-      .is("deleted_at", null)
-      .order("sort_order", { ascending: true });
-    if (error || !cats || cats.length === 0) return [];
+async function fetchVisibleCategoriesRaw(): Promise<{
+  categories: PublicCampCategory[];
+  transientFailure: boolean;
+}> {
+  const db = createSupabaseAdminClient();
+  if (!db) return { categories: [], transientFailure: true };
 
-    const mediaIds = cats.flatMap((c) => [c.card_media_id, c.banner_media_id].filter(Boolean) as string[]);
-    const [{ data: links }, mediaMap] = await Promise.all([
-      db
-        .from("camp_category_links")
-        .select("category_id, camps!inner(status, deleted_at)")
-        .in("category_id", cats.map((c) => c.id)),
-      fetchMediaMap(mediaIds)
-    ]);
-
-    const counts = new Map<string, number>();
-    for (const l of links ?? []) {
-      const camp = l.camps as unknown as { status: string; deleted_at: string | null } | null;
-      if (camp && camp.status === "published" && !camp.deleted_at) {
-        counts.set(l.category_id as string, (counts.get(l.category_id as string) ?? 0) + 1);
+  const catsOutcome = await retryOnce(
+    "camps:categories",
+    async () => {
+      const { data: cats, error } = await db
+        .from("camp_categories")
+        .select("id, slug, name, intro, card_media_id, banner_media_id, sort_order, seo_title, seo_description")
+        .eq("visible", true)
+        .is("deleted_at", null)
+        .order("sort_order", { ascending: true });
+      if (error) {
+        console.warn("[camps] categories query error", {
+          code: extractErrorCode(error) ?? "query_error",
+          reason: sanitizeErrorMessage(error)
+        });
+        return { cats: [], error };
       }
+      return { cats: cats ?? [], error: null };
+    },
+    {
+      shouldRetryValue: (res) => Boolean(res.error && isTransientError(res.error))
     }
+  ).catch((err) => ({ cats: [], error: err }));
 
-    return cats.map((c) => ({
-      id: c.id as string,
-      slug: c.slug as string,
-      name: c.name as string,
-      intro: (c.intro as string) ?? "",
-      sortOrder: (c.sort_order as number) ?? 0,
-      cardImage: c.card_media_id ? (mediaMap.get(c.card_media_id as string) ?? null) : null,
-      bannerImage: c.banner_media_id ? (mediaMap.get(c.banner_media_id as string) ?? null) : null,
-      seoTitle: (c.seo_title as string) ?? "",
-      seoDescription: (c.seo_description as string) ?? "",
-      campCount: counts.get(c.id as string) ?? 0
-    }));
+  if (catsOutcome.error) {
+    return { categories: [], transientFailure: isTransientError(catsOutcome.error) };
+  }
+
+  const cats = catsOutcome.cats;
+  if (cats.length === 0) {
+    return { categories: [], transientFailure: false };
+  }
+
+  const mediaIds = cats.flatMap((c) => [c.card_media_id, c.banner_media_id].filter(Boolean) as string[]);
+  const [{ data: links }, mediaResult] = await Promise.all([
+    db
+      .from("camp_category_links")
+      .select("category_id, camps!inner(status, deleted_at)")
+      .in("category_id", cats.map((c) => c.id)),
+    fetchMediaMapDetailed(mediaIds)
+  ]);
+
+  const counts = new Map<string, number>();
+  for (const l of links ?? []) {
+    const camp = l.camps as unknown as { status: string; deleted_at: string | null } | null;
+    if (camp && camp.status === "published" && !camp.deleted_at) {
+      counts.set(l.category_id as string, (counts.get(l.category_id as string) ?? 0) + 1);
+    }
+  }
+
+  const categories: PublicCampCategory[] = cats.map((c) => ({
+    id: c.id as string,
+    slug: c.slug as string,
+    name: c.name as string,
+    intro: (c.intro as string) ?? "",
+    sortOrder: (c.sort_order as number) ?? 0,
+    cardImage: c.card_media_id ? (mediaResult.map.get(c.card_media_id as string) ?? null) : null,
+    bannerImage: c.banner_media_id ? (mediaResult.map.get(c.banner_media_id as string) ?? null) : null,
+    seoTitle: (c.seo_title as string) ?? "",
+    seoDescription: (c.seo_description as string) ?? "",
+    campCount: counts.get(c.id as string) ?? 0
+  }));
+
+  return { categories, transientFailure: mediaResult.transientFailure };
+}
+
+const getCachedVisibleCategories = unstable_cache(
+  async (): Promise<PublicCampCategory[]> => {
+    const result = await fetchVisibleCategoriesRaw();
+    // Only skip caching on transient failures; permanently missing/unconsented media may cache with placeholders.
+    if (!shouldCacheCategoryResult({ transientFailure: result.transientFailure })) {
+      throw new IncompleteCategoryMediaError(result.categories);
+    }
+    return result.categories;
   },
   ["visible-camp-categories-v1"],
   { tags: [CONTENT_TAGS.campCategories, CONTENT_TAGS.camps, CONTENT_TAGS.media], revalidate: 60 }
 );
+
+export async function getVisibleCategories(): Promise<PublicCampCategory[]> {
+  try {
+    return await getCachedVisibleCategories();
+  } catch (err) {
+    if (err instanceof IncompleteCategoryMediaError) {
+      console.warn("[camps] skipping 60s cache after transient category media failure", {
+        categories: String(err.categories.length)
+      });
+      return err.categories;
+    }
+    console.warn("[camps] unexpected error loading visible categories", {
+      reason: sanitizeErrorMessage(err)
+    });
+    return [];
+  }
+}
 
 export async function resolveCategorySlug(
   requestedSlug: string

@@ -15,6 +15,12 @@ import {
 import { imageCredits, imageCreditsCopy } from "@/content/credits";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveMediaUrl } from "@/lib/content/media-url";
+import {
+  extractErrorCode,
+  isTransientError,
+  retryOnce,
+  sanitizeErrorMessage
+} from "@/lib/content/retry";
 import { CONTENT_TAGS } from "@/lib/admin/audit";
 import { mergeCampSettings } from "@/lib/camps/defaults";
 import {
@@ -350,30 +356,73 @@ export async function getSafety(): Promise<SafetyItem[]> {
 }
 
 export async function getHeroImage() {
-  const row = await fetchSettingsRow();
+  const db = createSupabaseAdminClient();
+  const row = db
+    ? await retryOnce(
+        "hero:site_settings",
+        async () => fetchSettingsRow()
+      ).catch((err) => {
+        console.warn("[hero] site_settings fetch failed after retry; using fallback", {
+          code: extractErrorCode(err) ?? "query_error",
+          reason: sanitizeErrorMessage(err)
+        });
+        return null;
+      })
+    : await fetchSettingsRow();
+
   const mediaId =
     row?.hero_settings && typeof row.hero_settings.mediaId === "string"
       ? row.hero_settings.mediaId.trim()
       : "";
-  if (mediaId) {
-    const db = createSupabaseAdminClient();
-    if (db) {
-      const { data } = await db
-        .from("media")
-        .select("path, alt")
-        .eq("id", mediaId)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (data?.path) {
-        const url = await resolveMediaUrl(data.path as string);
+
+  if (mediaId && db) {
+    try {
+      const result = await retryOnce(
+        "hero:media_row",
+        async () => {
+          const { data: mediaRow, error } = await db
+            .from("media")
+            .select("path, alt")
+            .eq("id", mediaId)
+            .is("deleted_at", null)
+            .maybeSingle();
+          if (error) {
+            console.warn("[hero] media query error", {
+              mediaId,
+              code: extractErrorCode(error) ?? "query_error",
+              reason: sanitizeErrorMessage(error)
+            });
+            return { data: null, error };
+          }
+          return { data: mediaRow, error: null };
+        },
+        {
+          shouldRetryValue: (res) => Boolean(res.error && isTransientError(res.error))
+        }
+      );
+
+      if (result.data?.path) {
+        const url = await resolveMediaUrl(result.data.path as string);
         if (url) {
           return {
             src: url,
-            alt: (data.alt as string) || heroImage.alt,
+            alt: (result.data.alt as string) || heroImage.alt,
             subject: heroImage.subject
           };
         }
+        console.warn("[hero] signed URL unavailable; using fallback hero image", {
+          mediaId
+        });
+      } else {
+        console.warn("[hero] media row missing; using fallback hero image", {
+          mediaId
+        });
       }
+    } catch (err) {
+      console.warn("[hero] unexpected error resolving hero image; using fallback", {
+        mediaId,
+        reason: sanitizeErrorMessage(err)
+      });
     }
   }
   return heroImage;
