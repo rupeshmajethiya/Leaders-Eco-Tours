@@ -12,7 +12,7 @@ type Destinations = Awaited<ReturnType<typeof getDestinations>>;
 declare global {
   interface Window {
     turnstile?: {
-      render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; "expired-callback"?: () => void }) => string;
+      render: (el: HTMLElement, opts: { sitekey: string; size?: "normal" | "compact" | "flexible"; callback: (token: string) => void; "expired-callback"?: () => void }) => string;
       reset: (widgetId?: string) => void;
     };
   }
@@ -36,6 +36,7 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
       if (!window.turnstile || !turnstileRef.current || widgetIdRef.current) return;
       widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
         sitekey: turnstileSiteKey,
+        size: "normal",
         callback: (token) => setTurnstileToken(token),
         "expired-callback": () => setTurnstileToken("")
       });

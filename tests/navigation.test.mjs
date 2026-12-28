@@ -13,6 +13,7 @@ import {
   resolveNavigationHref,
   serializeNavigationStorage
 } from "../src/lib/content/navigation.ts";
+import { extractHomeHashTarget, parseHashTargetId } from "../src/lib/navigation-scroll.ts";
 
 test("default navigation labels match existing site menu", () => {
   assert.deepEqual(DEFAULT_NAVIGATION_LABELS, {
@@ -23,7 +24,11 @@ test("default navigation labels match existing site menu", () => {
     enquire: "Enquire now"
   });
   assert.equal(DEFAULT_NAVIGATION_ITEMS.length, 3);
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[1].id, "contact");
+  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[1].href), "/#contact");
   assert.equal(DEFAULT_NAVIGATION_ITEMS[2].id, "enquire");
+  assert.equal(DEFAULT_NAVIGATION_ITEMS[2].href, "#enquire-form");
+  assert.equal(resolveNavigationHref(DEFAULT_NAVIGATION_ITEMS[2].href), "/#enquire-form");
   assert.equal(DEFAULT_NAVIGATION_ITEMS[2].style, "button");
 });
 
@@ -164,6 +169,46 @@ test("navigationLabelsSchema rejects blank, whitespace-only, and overly long lab
       `Expected >40-char ${field} to fail validation`
     );
   }
+});
+
+test("mergeNavigationItems upgrades legacy enquire #contact href while preserving custom items and order", () => {
+  const saved = {
+    items: [
+      { id: "home", label: "Home", href: "/", style: "link" },
+      { id: "contact", label: "Contact", href: "#contact", style: "link" },
+      { id: "enquire", label: "Enquire now", href: "#contact", style: "button" }
+    ]
+  };
+  const restored = mergeNavigationItems(saved);
+  assert.deepEqual(
+    restored.map((item) => ({ id: item.id, href: resolveNavigationHref(item.href) })),
+    [
+      { id: "home", href: "/" },
+      { id: "contact", href: "/#contact" },
+      { id: "enquire", href: "/#enquire-form" }
+    ]
+  );
+
+  const customized = mergeNavigationItems({
+    items: [
+      { id: "enquire", label: "Apply", href: "/camps", style: "button" }
+    ]
+  });
+  assert.equal(customized[0].href, "/camps");
+});
+
+test("extractHomeHashTarget and parseHashTargetId handle homepage hash IDs cleanly", () => {
+  assert.equal(extractHomeHashTarget("/#contact"), "contact");
+  assert.equal(extractHomeHashTarget("/#enquire-form"), "enquire-form");
+  assert.equal(extractHomeHashTarget("#enquire-form"), "enquire-form");
+  assert.equal(extractHomeHashTarget("/camps"), null);
+  assert.equal(extractHomeHashTarget("https://example.com/#contact"), null);
+  assert.equal(extractHomeHashTarget("/#"), null);
+  assert.equal(parseHashTargetId("#enquire-form"), "enquire-form");
+  assert.equal(parseHashTargetId("#contact"), "contact");
+  assert.equal(parseHashTargetId("#my%20section"), "my section");
+  assert.equal(parseHashTargetId(""), null);
+  assert.equal(parseHashTargetId("#"), null);
 });
 
 test("navigation migration adds navigation_labels column on site_settings without dropping anything", () => {

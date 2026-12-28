@@ -32,7 +32,7 @@ export function ContactSection({
   whatsappHref?: string;
 }) {
   return (
-    <section id="contact" className="contact-finale">
+    <section id="contact" className="contact-finale" tabIndex={-1}>
       <div className="contact-bg" aria-hidden="true">
         {image.src ? (
           <Image
@@ -105,7 +105,7 @@ export function ContactSection({
           )}
         </div>
 
-        <div className="contact-form-panel">
+        <div id="enquire-form" className="contact-form-panel" tabIndex={-1}>
           <EnquiryForm
             copy={enquiryCopy}
             site={site}

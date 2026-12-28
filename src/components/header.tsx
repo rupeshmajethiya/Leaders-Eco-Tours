@@ -1,16 +1,29 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import type { SiteSettings } from "@/types/site";
 import {
   isExternalNavigationHref,
   resolveNavigationHref
 } from "@/lib/content/navigation";
+import {
+  extractHomeHashTarget,
+  navigateToHomeAnchor,
+  parseHashTargetId,
+  scheduleAnchorScroll,
+  scrollToPageTop
+} from "@/lib/navigation-scroll";
 
 export function Header({ site }: { site: SiteSettings }) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pendingHashTargetRef = useRef<string | null>(null);
+  const prevPathnameRef = useRef<string | null>(null);
+  const isCrossRoutePopstateRef = useRef(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -22,17 +35,84 @@ export function Header({ site }: { site: SiteSettings }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        requestAnimationFrame(() => {
+          menuButtonRef.current?.focus({ preventScroll: true });
+        });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname !== "/") return;
+      if (prevPathnameRef.current !== "/") {
+        // Returning from another route via browser Back/Forward: preserve browser scroll restoration.
+        isCrossRoutePopstateRef.current = true;
+        return;
+      }
+
+      // Same-page Back/Forward hash navigation on the homepage.
+      const hashTarget = parseHashTargetId(window.location.hash);
+      if (hashTarget) {
+        scheduleAnchorScroll(hashTarget, { focusTarget: true });
+      } else {
+        scrollToPageTop();
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const wasInitialLoad = prevPathnameRef.current === null;
+    const wasCrossRoutePopstate = isCrossRoutePopstateRef.current;
+    isCrossRoutePopstateRef.current = false;
+    prevPathnameRef.current = pathname;
+
+    const pendingTarget = pendingHashTargetRef.current;
+    pendingHashTargetRef.current = null;
+
+    if (pathname !== "/") return;
+    if (wasCrossRoutePopstate && !pendingTarget) return;
+
+    const hashTarget = parseHashTargetId(window.location.hash);
+    const targetId = pendingTarget ?? hashTarget;
+    if (!targetId) return;
+
+    return scheduleAnchorScroll(targetId, {
+      focusTarget: Boolean(pendingTarget) || (!wasInitialLoad && Boolean(hashTarget))
+    });
+  }, [pathname]);
 
   const cls = [
     "site-header",
     scrolled || open ? "is-scrolled" : "",
     open ? "has-open-menu" : ""
   ].filter(Boolean).join(" ");
+
+  const handleHomeTopClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const wasOpen = open;
+    const activatedInsideMenu = Boolean(e.currentTarget.closest("#primary-nav"));
+    setOpen(false);
+    pendingHashTargetRef.current = null;
+    if (pathname === "/") {
+      e.preventDefault();
+      if (window.location.hash) {
+        window.history.pushState(window.history.state, "", "/");
+      }
+      scrollToPageTop();
+      if (wasOpen && activatedInsideMenu) {
+        requestAnimationFrame(() => {
+          menuButtonRef.current?.focus({ preventScroll: true });
+        });
+      }
+    }
+  };
 
   return (
     <header className={cls}>
@@ -41,7 +121,7 @@ export function Header({ site }: { site: SiteSettings }) {
           href="/"
           className="brand"
           aria-label={site.logoAlt}
-          onClick={() => setOpen(false)}
+          onClick={handleHomeTopClick}
         >
           <Image
             src="/images/lets-logo-mark.svg"
@@ -54,6 +134,7 @@ export function Header({ site }: { site: SiteSettings }) {
         </Link>
 
         <button
+          ref={menuButtonRef}
           className="menu-toggle"
           type="button"
           aria-expanded={open}
@@ -96,12 +177,52 @@ export function Header({ site }: { site: SiteSettings }) {
                 </a>
               );
             }
+
+            const hashTarget = extractHomeHashTarget(href);
+            if (hashTarget) {
+              return (
+                <Link
+                  key={item.id}
+                  href={href}
+                  scroll={false}
+                  className={className}
+                  onClick={(e) => {
+                    setOpen(false);
+                    if (pathname === "/") {
+                      e.preventDefault();
+                      navigateToHomeAnchor(hashTarget);
+                      return;
+                    }
+                    pendingHashTargetRef.current = hashTarget;
+                  }}
+                >
+                  {item.label}
+                </Link>
+              );
+            }
+
+            if (href === "/") {
+              return (
+                <Link
+                  key={item.id}
+                  href={href}
+                  className={className}
+                  onClick={handleHomeTopClick}
+                >
+                  {item.label}
+                </Link>
+              );
+            }
+
             return (
               <Link
                 key={item.id}
                 href={href}
                 className={className}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  pendingHashTargetRef.current = null;
+                  setOpen(false);
+                }}
               >
                 {item.label}
               </Link>

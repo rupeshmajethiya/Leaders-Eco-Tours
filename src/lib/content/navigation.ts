@@ -81,8 +81,19 @@ export const DEFAULT_NAVIGATION_LABELS: NavigationLabels = {
 export const DEFAULT_NAVIGATION_ITEMS: NavigationItem[] = [
   { id: "programs", label: "Programs", href: "/camps", style: "link" },
   { id: "contact", label: "Contact", href: "#contact", style: "link" },
-  { id: "enquire", label: "Enquire now", href: "#contact", style: "button" }
+  { id: "enquire", label: "Enquire now", href: "#enquire-form", style: "button" }
 ];
+
+function normalizeNavigationItem(item: NavigationItem): NavigationItem {
+  const normalizedHref = item.href.trim().toLowerCase();
+  if (
+    item.id === "enquire" &&
+    (normalizedHref === "#contact" || normalizedHref === "/#contact")
+  ) {
+    return { ...item, href: "#enquire-form" };
+  }
+  return item;
+}
 
 function isRemovedNavItem(item: NavigationItem): boolean {
   const normalizedHref = item.href.trim().toLowerCase().replace(/\/+$/, "");
@@ -144,7 +155,9 @@ export function mergeNavigationItems(
         }
       }
       if (valid.length > 0) {
-        const filtered = valid.filter((item) => !isRemovedNavItem(item));
+        const filtered = valid
+          .filter((item) => !isRemovedNavItem(item))
+          .map(normalizeNavigationItem);
         if (filtered.length > 0) return filtered;
       }
     }
@@ -170,7 +183,8 @@ export function serializeNavigationStorage(items: NavigationItem[]): Record<stri
 }
 
 export function resolveNavigationHref(href: string): string {
-  return href.startsWith("#") ? "/" + href : href;
+  const trimmed = href.trim();
+  return trimmed.startsWith("#") ? "/" + trimmed : trimmed;
 }
 
 export function isExternalNavigationHref(href: string): boolean {
