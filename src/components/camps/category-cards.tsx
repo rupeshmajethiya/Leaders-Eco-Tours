@@ -6,11 +6,13 @@ export function CategoryCards({
   categories,
   heading,
   intro,
+  description,
   sectionId = "camps"
 }: {
   categories: PublicCampCategory[];
   heading?: string;
   intro?: string;
+  description?: string;
   sectionId?: string;
 }) {
   const count = categories.length;
@@ -37,6 +39,12 @@ export function CategoryCards({
               </p>
             ) : null}
           </div>
+        ) : null}
+
+        {description ? (
+          <p>
+            <FormattedText text={description} />
+          </p>
         ) : null}
 
         {count === 0 ? (

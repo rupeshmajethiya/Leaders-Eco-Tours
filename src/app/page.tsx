@@ -20,6 +20,15 @@ import { getCampUiSettings, getVisibleCategories } from "@/lib/camps/queries";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const dynamic = "force-dynamic";
 
+const HOME_CAMPS_INTRO =
+  "Make Summer 2027 unforgettable! Discover exciting adventure camps, outdoor experiences and fun-filled holidays designed to inspire confidence, friendship and leadership in children.";
+
+const HOME_CATEGORY_DISPLAY_TITLES: Record<string, string> = {
+  "junior-adventure": "Junior Adventure Camps",
+  "senior-adventure": "Senior Adventure Camps",
+  "special-camps": "Special Camps"
+};
+
 export default async function Home() {
   const [
     site,
@@ -43,14 +52,19 @@ export default async function Home() {
     getVisibleCategories()
   ]);
 
+  const homeCategories = visibleCategories.map((cat) => ({
+    ...cat,
+    name: HOME_CATEGORY_DISPLAY_TITLES[cat.slug] ?? cat.name
+  }));
+
   return (
     <main id="main">
       <Hero site={site} image={heroImage} />
       <Introduction copy={copy} />
       <CategoryCards
-        categories={visibleCategories}
+        categories={homeCategories}
         heading={campSettings.sectionHeading}
-        intro={campSettings.sectionIntro}
+        description={campSettings.sectionIntro || HOME_CAMPS_INTRO}
         sectionId="camps"
       />
       <WhySection copy={copy} />
