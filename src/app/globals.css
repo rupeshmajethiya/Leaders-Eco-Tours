@@ -1057,6 +1057,15 @@ h3 {
   padding-bottom: clamp(1.8rem, 3vw, 2.65rem);
 }
 
+/* Prevent doubled vertical padding where the camps cards meet Why Choose on the homepage */
+.programmes-section:has(+ .why-section) {
+  padding-bottom: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.programmes-section + .why-section {
+  padding-top: clamp(0.75rem, 1.3vw, 1.1rem);
+}
+
 .why-header {
   max-width: 48rem;
 }
