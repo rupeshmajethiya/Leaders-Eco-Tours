@@ -134,8 +134,11 @@ export function Header({ site }: { site: SiteSettings }) {
     });
   }, [pathname]);
 
+  const useLightHomeHeader = pathname === "/" && !scrolled && !open;
+
   const cls = [
     "site-header",
+    pathname === "/" ? "is-home" : "",
     scrolled || open ? "is-scrolled" : "",
     open ? "has-open-menu" : ""
   ].filter(Boolean).join(" ");
@@ -169,7 +172,7 @@ export function Header({ site }: { site: SiteSettings }) {
           onClick={handleHomeTopClick}
         >
           <Image
-            src="/images/lets-logo.svg"
+            src={useLightHomeHeader ? "/images/lets-logo-white.svg" : "/images/lets-logo.svg"}
             alt=""
             width={500}
             height={244}
