@@ -26,6 +26,27 @@ export function Header({ site }: { site: SiteSettings }) {
   const isCrossRoutePopstateRef = useRef(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const dropdownTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const closeTimerRef = useRef<number | null>(null);
+  const openedByHoverIdRef = useRef<string | null>(null);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const scheduleDropdownClose = (itemId: string) => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      openedByHoverIdRef.current = null;
+      setOpenDropdownId((curr) => (curr === itemId ? null : curr));
+    }, 160);
+  };
+
+  useEffect(() => clearCloseTimer, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -39,7 +60,13 @@ export function Header({ site }: { site: SiteSettings }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (openDropdownId) {
+          const closingId = openDropdownId;
+          clearCloseTimer();
+          openedByHoverIdRef.current = null;
           setOpenDropdownId(null);
+          requestAnimationFrame(() => {
+            dropdownTriggerRefs.current[closingId]?.focus({ preventScroll: true });
+          });
           return;
         }
         setOpen(false);
@@ -51,6 +78,8 @@ export function Header({ site }: { site: SiteSettings }) {
     const onPointerDown = (e: MouseEvent) => {
       if (!openDropdownId) return;
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        clearCloseTimer();
+        openedByHoverIdRef.current = null;
         setOpenDropdownId(null);
       }
     };
@@ -185,22 +214,51 @@ export function Header({ site }: { site: SiteSettings }) {
                 <div
                   key={item.id}
                   className={isDropdownOpen ? "nav-dropdown is-open" : "nav-dropdown"}
-                  onMouseEnter={() => {
-                    if (!open) setOpenDropdownId(item.id);
+                  onPointerEnter={(e) => {
+                    if (open || e.pointerType !== "mouse") return;
+                    clearCloseTimer();
+                    if (openDropdownId !== item.id) {
+                      openedByHoverIdRef.current = item.id;
+                      setOpenDropdownId(item.id);
+                    }
                   }}
-                  onMouseLeave={() => {
-                    if (!open) setOpenDropdownId((curr) => (curr === item.id ? null : curr));
+                  onPointerLeave={(e) => {
+                    if (open || e.pointerType !== "mouse") return;
+                    scheduleDropdownClose(item.id);
+                  }}
+                  onBlur={(e) => {
+                    const next = e.relatedTarget as Node | null;
+                    if (
+                      openDropdownId === item.id &&
+                      next &&
+                      !e.currentTarget.contains(next)
+                    ) {
+                      clearCloseTimer();
+                      openedByHoverIdRef.current = null;
+                      setOpenDropdownId(null);
+                    }
                   }}
                 >
                   <button
+                    ref={(el) => {
+                      dropdownTriggerRefs.current[item.id] = el;
+                    }}
                     type="button"
                     className="nav-dropdown-trigger"
                     aria-expanded={isDropdownOpen}
                     aria-haspopup="menu"
                     aria-controls={menuId}
-                    onClick={() =>
-                      setOpenDropdownId((curr) => (curr === item.id ? null : item.id))
-                    }
+                    onClick={() => {
+                      clearCloseTimer();
+                      if (!open && openedByHoverIdRef.current === item.id) {
+                        // First click right after mouse hover keeps the menu open instead of self-cancelling.
+                        openedByHoverIdRef.current = null;
+                        setOpenDropdownId(item.id);
+                        return;
+                      }
+                      openedByHoverIdRef.current = null;
+                      setOpenDropdownId((curr) => (curr === item.id ? null : item.id));
+                    }}
                   >
                     <span>{item.label}</span>
                     <svg
