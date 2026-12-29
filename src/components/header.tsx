@@ -169,10 +169,10 @@ export function Header({ site }: { site: SiteSettings }) {
           onClick={handleHomeTopClick}
         >
           <Image
-            src="/images/lets-logo-mark.svg"
+            src="/images/lets-logo.svg"
             alt=""
             width={500}
-            height={200}
+            height={244}
             className="brand-mark"
             priority
           />

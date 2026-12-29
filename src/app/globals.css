@@ -159,11 +159,18 @@ h3 {
 }
 
 .brand-mark {
-  width: 136px;
+  width: 128px;
   height: auto;
   object-fit: contain;
   display: block;
   flex-shrink: 0;
+  transition: width 0.25s ease;
+}
+
+@media (min-width: 851px) {
+  .site-header.is-scrolled .brand-mark {
+    width: 116px;
+  }
 }
 
 .primary-nav,
@@ -1913,7 +1920,7 @@ h3 {
     padding-block: 0.5rem;
   }
   .brand-mark {
-    width: 96px;
+    width: 108px;
   }
   .menu-toggle { display: inline-flex; }
   .primary-nav {
