@@ -4,12 +4,14 @@ import { AdminShell } from "@/components/admin-shell";
 import { SettingsEditor, type SettingsModel } from "@/components/admin/settings-editor";
 import { HeroImageSetting } from "@/components/admin/hero-image-setting";
 import { WhyChooseSetting } from "@/components/admin/why-choose-setting";
+import { IntroSetting } from "@/components/admin/intro-setting";
 import { FooterBackgroundSetting } from "@/components/admin/footer-background-setting";
 import { site as fallbackSite } from "@/content/site";
 import { safety as fallbackSafety } from "@/content/safety";
 import { heroImage as defaultHeroImage } from "@/content/imagery";
 import { mergeNavigationItems } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
+import { mergeIntroSettings } from "@/lib/content/intro";
 import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import { resolveMediaUrl } from "@/lib/content/media-url";
 import { mergeCampSettings } from "@/lib/camps/defaults";
@@ -33,6 +35,7 @@ export default async function AdminSettingsPage() {
   const campSettings = mergeCampSettings(data?.camp_settings);
   const navigationItems = mergeNavigationItems(data?.navigation_labels, campSettings.navLabel);
   const whyChoose = mergeWhyChoose(data?.why_choose_settings);
+  const introSettings = mergeIntroSettings(data?.intro_settings);
   const footerSettings = mergeFooterBackgroundSettings(data?.footer_settings);
   const heroMediaId =
     data?.hero_settings &&
@@ -104,6 +107,7 @@ export default async function AdminSettingsPage() {
           initialSettings={footerSettings}
           initialImageUrl={footerPreviewUrl}
         />
+        <IntroSetting initial={introSettings} />
         <WhyChooseSetting initial={whyChoose} />
         <SettingsEditor initial={initial} />
       </div>

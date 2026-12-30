@@ -29,6 +29,7 @@ import {
   mergeNavigationItems
 } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
+import { mergeIntroSettings, splitIntroParagraphs } from "@/lib/content/intro";
 import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
@@ -60,6 +61,7 @@ type DbSettingsRow = {
   navigation_labels?: unknown;
   hero_settings?: { mediaId?: string | null } | null;
   why_choose_settings?: unknown;
+  intro_settings?: unknown;
   footer_settings?: unknown;
 };
 
@@ -139,7 +141,7 @@ const fetchSettingsRow = cache(async (): Promise<DbSettingsRow | null> => {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings, footer_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings, intro_settings, footer_settings")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error) {
@@ -149,6 +151,7 @@ const fetchSettingsRow = cache(async (): Promise<DbSettingsRow | null> => {
       error.message.includes("navigation_labels") ||
       error.message.includes("hero_settings") ||
       error.message.includes("why_choose_settings") ||
+      error.message.includes("intro_settings") ||
       error.message.includes("footer_settings");
     if (!isMissingColumn) return null;
     const fallback = await db
@@ -530,8 +533,21 @@ export async function getAdminCopy() { return adminCopy; }
 export async function getSections() {
   const row = await fetchSettingsRow();
   const why = mergeWhyChoose(row?.why_choose_settings);
+  const introSettings = mergeIntroSettings(row?.intro_settings);
+  const welcomeParagraphs = splitIntroParagraphs(introSettings.welcomeContent);
+  const experienceParagraphs = splitIntroParagraphs(introSettings.experienceContent);
   return {
     ...sections,
+    intro: {
+      heading: introSettings.welcomeHeading,
+      paragraphs: welcomeParagraphs,
+      closing: ""
+    },
+    experience: {
+      heading: introSettings.experienceHeading,
+      paragraphs: experienceParagraphs,
+      text: introSettings.experienceContent
+    },
     why
   };
 }

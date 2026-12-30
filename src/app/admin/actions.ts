@@ -24,6 +24,7 @@ import {
   mergeNavigationItems,
   serializeNavigationStorage
 } from "@/lib/content/navigation";
+import { introSettingsSchema } from "@/lib/content/intro";
 
 export type ActionState = { ok: boolean; message: string };
 
@@ -757,5 +758,60 @@ export async function saveWhyChooseAction(payload: unknown): Promise<ActionState
   return {
     ok: true,
     message: "Why Choose Us Section saved and live on the website."
+  };
+}
+
+export async function saveIntroSettingsAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const parsed = introSettingsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the Homepage Welcome Section fields."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const { error } = await writeDb.from("site_settings").upsert(
+    {
+      id: 1,
+      name: (current?.name as string) || "LEADERS ECO TOURS",
+      tagline: (current?.tagline as string) || "Explore. Experience. Learn. Lead.",
+      hero_line: (current?.hero_line as string) ?? "",
+      phone: (current?.phone as string) || "+91 92235 96520",
+      phone_href: (current?.phone_href as string) || "tel:+919223596520",
+      whatsapp: (current?.whatsapp as string) || "https://wa.me/919223596520",
+      email: (current?.email as string) ?? "",
+      address: (current?.address as string) ?? "",
+      social_links: (current?.social_links as Record<string, string>) ?? {
+        instagram: "",
+        facebook: "",
+        youtube: ""
+      },
+      safety_points: Array.isArray(current?.safety_points) ? current.safety_points : [],
+      intro_settings: parsed.data,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.intro",
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: "Homepage Welcome Section saved and live on the website."
   };
 }
