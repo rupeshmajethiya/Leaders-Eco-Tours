@@ -74,22 +74,23 @@ export function Introduction({ copy }: { copy: Sections }) {
   return (
     <section className="intro-section section-space">
       <div className="container intro-grid">
-        <div className="intro-main">
-          <h2 className="display-h2">{copy.intro.heading}</h2>
-          <div className="prose-copy">
-            {copy.intro.paragraphs.map((text) => (
-              <p key={text}>{text}</p>
+        <article className="intro-card">
+          <h2>{copy.intro.heading}</h2>
+          <div className="intro-card-body">
+            {copy.intro.paragraphs.map((text, idx) => (
+              <p key={`intro-${idx}-${text.slice(0, 24)}`}>{text}</p>
             ))}
           </div>
-          <p className="intro-closing">{copy.intro.closing}</p>
-        </div>
+        </article>
 
-        <aside className="experience-card">
-          <div className="experience-rule" aria-hidden="true" />
-          <div className="experience-figure" aria-hidden="true">20+</div>
-          <h3>{copy.experience.heading}</h3>
-          <p>{copy.experience.text}</p>
-        </aside>
+        <article className="intro-card">
+          <h2>{copy.experience.heading}</h2>
+          <div className="intro-card-body">
+            {copy.experience.paragraphs.map((text, idx) => (
+              <p key={`exp-${idx}-${text.slice(0, 24)}`}>{text}</p>
+            ))}
+          </div>
+        </article>
       </div>
     </section>
   );
@@ -248,6 +249,111 @@ export function ProgrammesSection({
   );
 }
 
+function WhyIcon({ title }: { title: string }) {
+  const props = {
+    width: 20,
+    height: 20,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const
+  };
+  const exact = title.trim().toLowerCase();
+
+  switch (exact) {
+    case "your child, our priority":
+      // shield-check
+      return (
+        <svg {...props} data-icon="shield-check">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+    case "first aid and emergency support":
+      // shield-plus (medical cross inside a shield)
+      return (
+        <svg {...props} data-icon="shield-plus">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+          <path d="M9 12h6" />
+          <path d="M12 9v6" />
+        </svg>
+      );
+    case "trained camp leaders and activity instructors":
+    case "something for every age":
+      // users-round
+      return (
+        <svg {...props} data-icon="users-round">
+          <path d="M18 21a8 8 0 0 0-16 0" />
+          <circle cx="10" cy="8" r="5" />
+          <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />
+        </svg>
+      );
+    case "more than 20 years of experience":
+      // award
+      return (
+        <svg {...props} data-icon="award">
+          <path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" />
+          <circle cx="12" cy="8" r="6" />
+        </svg>
+      );
+    case "trusted vendors":
+      // handshake
+      return (
+        <svg {...props} data-icon="handshake">
+          <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+          <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+          <path d="m21 3 1 11h-2" />
+          <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+          <path d="M3 4h8" />
+        </svg>
+      );
+    case "daily whatsapp updates and photographs":
+    case "daily activity reports through whatsapp updates and photographs":
+      // messages-square
+      return (
+        <svg {...props} data-icon="messages-square">
+          <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" />
+          <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" />
+        </svg>
+      );
+    case "learning beyond classrooms":
+      // book-open
+      return (
+        <svg {...props} data-icon="book-open">
+          <path d="M12 7v14" />
+          <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+        </svg>
+      );
+    case "female instructor with every group":
+      // user-round-check
+      return (
+        <svg {...props} data-icon="user-round-check">
+          <path d="M2 21a8 8 0 0 1 13.292-6" />
+          <circle cx="10" cy="8" r="5" />
+          <path d="m16 19 2 2 4-4" />
+        </svg>
+      );
+    case "knowledge and values":
+      // compass
+      return (
+        <svg {...props} data-icon="compass">
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props} data-icon="circle-check">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 12.2l2.4 2.4 4.6-4.8" />
+        </svg>
+      );
+  }
+}
+
 export function WhySection({ copy }: { copy: Sections }) {
   return (
     <section className="why-section section-space">
@@ -255,11 +361,16 @@ export function WhySection({ copy }: { copy: Sections }) {
         <div className="why-header">
           <h2 className="display-h2">{copy.why.heading}</h2>
         </div>
-        <ul className="why-bullet-list">
+        <ul className="why-grid">
           {copy.why.items.map((item, idx) => (
-            <li key={item.id || `${idx}-${item.title}`}>
-              {item.title}
-              {item.description ? ` — ${item.description}` : ""}
+            <li key={item.id || `${idx}-${item.title}`} className="why-card">
+              <span className="why-card-icon">
+                <WhyIcon title={item.title} />
+              </span>
+              <div className="why-card-body">
+                <p className="why-card-title">{item.title}</p>
+                {item.description ? <p className="why-card-desc">{item.description}</p> : null}
+              </div>
             </li>
           ))}
         </ul>

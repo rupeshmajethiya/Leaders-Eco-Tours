@@ -111,7 +111,7 @@ export function WhyChooseSetting({ initial }: { initial: WhyChooseSettings }) {
       </div>
 
       <p className="admin-muted">
-        Add as many points as you need. Reorder with the arrow buttons or delete any point. Changes appear as a single-column bullet list on the homepage.
+        Add as many points as you need. Reorder with the arrow buttons or delete any point. Changes appear in a responsive 3-column grid on desktop (2 columns on tablet, 1 column on mobile) on the homepage.
       </p>
 
       <div className="admin-form-grid">

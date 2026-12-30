@@ -61,7 +61,7 @@ if (departureError) {
         description={summaryLine}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Camps", href: "/camps" }]}
       />
-      <div className="container section-space">
+      <div className="container section-space booking-content">
         {isTestMode && (
           <p className="admin-preview-banner" style={{ position: "static", marginBottom: "1rem", borderRadius: "0.35rem" }}>
             Razorpay test mode — no real payment will be charged.

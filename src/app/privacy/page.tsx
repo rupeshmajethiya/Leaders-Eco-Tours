@@ -12,7 +12,7 @@ export default async function PrivacyPage() {
   return (
     <main id="main">
       <PageTitleStrip title={copy.privacy.heading} />
-      <div className="container section-space">
+      <div className="container section-space privacy-content">
         <div className="prose-copy">
           {copy.privacy.paragraphs.map((text) => (
             <p key={text}>{text}</p>

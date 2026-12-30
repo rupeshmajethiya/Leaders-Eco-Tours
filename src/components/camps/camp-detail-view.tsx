@@ -109,7 +109,7 @@ export function CampDetailView({
 
           {/* Overview */}
           {camp.overview ? (
-            <section className="camp-detail-block">
+            <section className="camp-detail-block is-card">
               <h2 className="camp-detail-h2">{L.overview}</h2>
               <div className="camp-prose">
                 <p>
@@ -180,7 +180,7 @@ export function CampDetailView({
 
           {/* Things to Carry */}
           {camp.thingsToCarry.length > 0 && (
-            <section className="camp-detail-block">
+            <section className="camp-detail-block is-card">
               <h2 className="camp-detail-h2">{L.thingsToCarry}</h2>
               <ul className="camp-carry-grid">
                 {camp.thingsToCarry.map((item, idx) => (
