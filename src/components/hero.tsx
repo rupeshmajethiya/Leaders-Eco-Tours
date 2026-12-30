@@ -3,7 +3,6 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import type { SiteSettings } from "@/types/site";
 import { Terrain } from "@/components/terrain";
-import { navigateToHomeAnchor } from "@/lib/navigation-scroll";
 
 export function Hero({
   site,
@@ -85,22 +84,6 @@ export function Hero({
         <p className="hero-tagline">{site.tagline}</p>
         <div className="hero-meta-row">
           <p className="hero-description">{site.heroLine.text}</p>
-          <div className="hero-actions">
-            <a
-              className="button button-primary"
-              href="#enquire-form"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToHomeAnchor("enquire-form");
-              }}
-            >
-              {site.enquire}
-            </a>
-            <a className="hero-whatsapp" href={site.whatsapp}>
-              {site.whatsappUs}
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
         </div>
       </div>
     </section>

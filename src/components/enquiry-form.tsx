@@ -162,26 +162,31 @@ export function EnquiryForm({ copy, site, programmes, destinations, mode, defaul
     const skipApiForUnavailableTurnstile =
       Boolean(turnstileSiteKey) && !turnstileToken && turnstileUnavailable;
 
-    // Preserve WhatsApp-first delivery inside the direct user gesture.
+    // Start the keepalive save request before opening WhatsApp so tab-switching cannot drop it,
+    // while keeping window.open() inside the direct user gesture.
+    const savePromise = skipApiForUnavailableTurnstile
+      ? null
+      : submitEnquiry(input, {
+          mode,
+          whatsapp: site.whatsapp,
+          labels: copy.messageLabels,
+          turnstileToken: turnstileToken || undefined,
+          website: text("website") || undefined
+        });
+
     if (mode === "whatsapp") {
       window.open(waUrl, "_blank", "noopener,noreferrer");
     }
 
     try {
-      if (skipApiForUnavailableTurnstile) {
+      if (!savePromise) {
         setStatus(mode === "api" ? "error" : "whatsapp");
         setSaveOutcome("failed");
         setSaveReason("turnstile_unavailable");
         return;
       }
 
-      const res = await submitEnquiry(input, {
-        mode,
-        whatsapp: site.whatsapp,
-        labels: copy.messageLabels,
-        turnstileToken: turnstileToken || undefined,
-        website: text("website") || undefined
-      });
+      const res = await savePromise;
 
       if (res.status !== "whatsapp") {
         setStatus("idle");
