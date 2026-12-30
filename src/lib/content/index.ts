@@ -30,6 +30,7 @@ import {
 } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
 import { mergeIntroSettings, splitIntroParagraphs } from "@/lib/content/intro";
+import { mergeHomepageContentSettings } from "@/lib/content/homepage-content";
 import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
@@ -62,6 +63,7 @@ type DbSettingsRow = {
   hero_settings?: { mediaId?: string | null } | null;
   why_choose_settings?: unknown;
   intro_settings?: unknown;
+  homepage_content_settings?: unknown;
   footer_settings?: unknown;
 };
 
@@ -141,7 +143,7 @@ const fetchSettingsRow = cache(async (): Promise<DbSettingsRow | null> => {
   if (!db) return null;
   const { data, error } = await db
     .from("site_settings")
-    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings, intro_settings, footer_settings")
+    .select("name, tagline, hero_line, phone, phone_href, whatsapp, email, address, social_links, safety_points, camp_settings, navigation_labels, hero_settings, why_choose_settings, intro_settings, homepage_content_settings, footer_settings")
     .eq("id", 1)
     .maybeSingle<DbSettingsRow>();
   if (error) {
@@ -152,6 +154,7 @@ const fetchSettingsRow = cache(async (): Promise<DbSettingsRow | null> => {
       error.message.includes("hero_settings") ||
       error.message.includes("why_choose_settings") ||
       error.message.includes("intro_settings") ||
+      error.message.includes("homepage_content_settings") ||
       error.message.includes("footer_settings");
     if (!isMissingColumn) return null;
     const fallback = await db
@@ -534,10 +537,29 @@ export async function getSections() {
   const row = await fetchSettingsRow();
   const why = mergeWhyChoose(row?.why_choose_settings);
   const introSettings = mergeIntroSettings(row?.intro_settings);
+  const homepageContent = mergeHomepageContentSettings(row?.homepage_content_settings);
   const welcomeParagraphs = splitIntroParagraphs(introSettings.welcomeContent);
   const experienceParagraphs = splitIntroParagraphs(introSettings.experienceContent);
   return {
     ...sections,
+    programmesHeading: homepageContent.programmesHeading,
+    illustrativeNote: homepageContent.illustrativeNote,
+    audience: {
+      heading: homepageContent.audienceHeading,
+      closing: homepageContent.audienceClosing,
+      groups: homepageContent.audienceGroups
+    },
+    safetyHeading: homepageContent.safetyHeading,
+    parent: {
+      ...sections.parent,
+      heading: homepageContent.parentHeading,
+      reportLabel: homepageContent.parentReportLabel,
+      emergencyLabel: homepageContent.parentEmergencyLabel,
+      exampleBadge: homepageContent.parentExampleBadge,
+      channelTitle: homepageContent.parentChannelTitle,
+      photoLabel: homepageContent.parentPhotoLabel,
+      exampleCaption: homepageContent.parentExampleCaption
+    },
     intro: {
       heading: introSettings.welcomeHeading,
       paragraphs: welcomeParagraphs,
