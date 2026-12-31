@@ -5272,6 +5272,26 @@ main#main:not(.admin-shell) {
   }
 }
 
+.camp-cat-page .page-title-strip {
+  padding-top: calc(76px + 0.35rem);
+  padding-bottom: 0.6rem;
+}
+
+.camp-cat-page > .section-space {
+  padding-top: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .camp-cat-page .page-title-strip {
+    padding-top: calc(76px + 0.25rem);
+    padding-bottom: 0.5rem;
+  }
+
+  .camp-cat-page > .section-space {
+    padding-top: 0.75rem;
+  }
+}
+
 @media (min-width: 1025px) {
   .volunteer-form-section {
     padding-block: 1.75rem 2.25rem;
