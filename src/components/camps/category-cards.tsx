@@ -107,7 +107,7 @@ export function CategoryCards({
                         ? `${cat.campCount} ${cat.campCount === 1 ? "camp" : "camps"}`
                         : "Explore"}
                     </span>
-                    <span className="camp-cat-arrow" aria-hidden="true">→</span>
+                    <span className="camp-cat-arrow" style={{ fontStyle: "italic", fontSize: "0.92rem", whiteSpace: "nowrap" }}>Know More</span>
                   </div>
                 </div>
               </Link>
