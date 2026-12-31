@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FormattedText } from "@/components/formatted-text";
+import { CampBookNowButton } from "@/components/camps/camp-book-now-button";
 import { CampPhotosButton } from "@/components/camps/camp-photos-button";
 import { PageTitleStrip } from "@/components/page-title-strip";
 import { groupItineraryDays } from "@/lib/camps/itinerary";
@@ -224,6 +225,8 @@ export function CampDetailView({
             )}
 
             <CampPhotosButton campName={camp.name} images={camp.gallery} />
+
+            <CampBookNowButton />
 
             <a
               href={campWhatsapp}
