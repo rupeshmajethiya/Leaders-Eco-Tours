@@ -102,6 +102,7 @@ export const campInputSchema = z.object({
   itinerary_pdf_name: z.string().trim().max(200).default(""),
   brochure_drive_url: googleDriveUrlSchema,
   category_ids: z.array(z.string().uuid()).default([]),
+  category_sort_orders: z.record(z.string().uuid(), z.coerce.number().int().min(1)).default({}),
   canonical_category_id: z.string().uuid().nullable().optional(),
   is_placeholder: z.boolean().default(false),
   status: z.enum(["draft", "published", "archived"]).default("draft"),

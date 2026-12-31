@@ -38,6 +38,7 @@ const EMPTY_CAMP: CampEditorInitial = {
   itinerary_pdf_name: "",
   brochure_drive_url: "",
   category_ids: [],
+  category_sort_orders: {},
   canonical_category_id: "",
   is_placeholder: false,
   status: "draft",
@@ -92,7 +93,7 @@ export default async function AdminCampEditPage({
         .maybeSingle(),
       db
         .from("camp_category_links")
-        .select("category_id")
+        .select("category_id, sort_order")
         .eq("camp_id", id)
     ]);
     if (!row) notFound();
@@ -130,6 +131,12 @@ export default async function AdminCampEditPage({
       itinerary_pdf_name: (row.itinerary_pdf_name as string) ?? "",
       brochure_drive_url: (row.brochure_drive_url as string) ?? "",
       category_ids: (links ?? []).map((l) => l.category_id as string),
+      category_sort_orders: Object.fromEntries(
+        (links ?? []).map((l) => [
+          l.category_id as string,
+          Math.max(1, Number(l.sort_order ?? 1))
+        ])
+      ),
       canonical_category_id: (row.canonical_category_id as string) ?? "",
       is_placeholder: Boolean(row.is_placeholder),
       status: row.status as CampEditorInitial["status"],

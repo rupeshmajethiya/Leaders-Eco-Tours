@@ -541,11 +541,14 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
   }
 
   if (uniqueCatIds.length > 0) {
-    // Append newly ticked categories after existing camps in each category
+    // Sync per-category sort_order: use explicit admin value (>= 1) if provided, else preserve existing or append
     const rowsToUpsert: Array<{ camp_id: string; category_id: string; sort_order: number }> = [];
     for (const cid of uniqueCatIds) {
-      if (existingOrder.has(cid)) {
-        rowsToUpsert.push({ camp_id: recordId, category_id: cid, sort_order: existingOrder.get(cid)! });
+      const explicitOrder = d.category_sort_orders?.[cid];
+      if (typeof explicitOrder === "number" && Number.isInteger(explicitOrder) && explicitOrder >= 1) {
+        rowsToUpsert.push({ camp_id: recordId, category_id: cid, sort_order: explicitOrder });
+      } else if (existingOrder.has(cid)) {
+        rowsToUpsert.push({ camp_id: recordId, category_id: cid, sort_order: Math.max(1, existingOrder.get(cid)!) });
       } else {
         const { data: maxRow } = await supabase
           .from("camp_category_links")
@@ -557,7 +560,7 @@ export async function saveCampAction(payload: unknown): Promise<CampActionResult
         rowsToUpsert.push({
           camp_id: recordId,
           category_id: cid,
-          sort_order: ((maxRow?.sort_order as number | undefined) ?? -1) + 1
+          sort_order: Math.max(1, ((maxRow?.sort_order as number | undefined) ?? 0) + 1)
         });
       }
     }

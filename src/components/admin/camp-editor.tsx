@@ -47,6 +47,7 @@ export type CampEditorInitial = {
   itinerary_pdf_name: string;
   brochure_drive_url: string;
   category_ids: string[];
+  category_sort_orders: Record<string, number>;
   canonical_category_id: string;
   is_placeholder: boolean;
   status: "draft" | "published" | "archived";
@@ -124,9 +125,14 @@ export function CampEditor({
       const nextCanon = nextIds.includes(prev.canonical_category_id)
         ? prev.canonical_category_id
         : nextIds[0] ?? "";
+      const nextOrders = { ...prev.category_sort_orders };
+      if (!exists && nextOrders[catId] === undefined) {
+        nextOrders[catId] = 1;
+      }
       return {
         ...prev,
         category_ids: nextIds,
+        category_sort_orders: nextOrders,
         canonical_category_id: nextCanon
       };
     });
@@ -414,19 +420,50 @@ export function CampEditor({
         </p>
 
         <div className="camp-cat-check-grid">
-          {categories.map((cat) => (
-            <label key={cat.id} className="camp-cat-check-item">
-              <input
-                type="checkbox"
-                checked={form.category_ids.includes(cat.id)}
-                onChange={() => toggleCategory(cat.id)}
-              />
-              <span>
-                <strong>{cat.name}</strong>
-                {!cat.visible && <small className="admin-muted"> (Hidden)</small>}
-              </span>
-            </label>
-          ))}
+          {categories.map((cat) => {
+            const checked = form.category_ids.includes(cat.id);
+            const orderVal = form.category_sort_orders[cat.id] ?? 1;
+            return (
+              <div key={cat.id} className="camp-cat-check-item" style={{ justifyContent: "space-between", gap: "0.75rem" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", flex: 1 }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleCategory(cat.id)}
+                  />
+                  <span>
+                    <strong>{cat.name}</strong>
+                    {!cat.visible && <small className="admin-muted"> (Hidden)</small>}
+                  </span>
+                </label>
+                {checked && (
+                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.85rem", whiteSpace: "nowrap" }}>
+                    <span className="admin-muted">Display Order</span>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={orderVal}
+                      onChange={(e) => {
+                        const parsed = parseInt(e.target.value, 10);
+                        const nextVal = Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
+                        setForm((prev) => ({
+                          ...prev,
+                          category_sort_orders: {
+                            ...prev.category_sort_orders,
+                            [cat.id]: nextVal
+                          }
+                        }));
+                        setDirty(true);
+                      }}
+                      style={{ width: "4.5rem", padding: "0.25rem 0.4rem" }}
+                      aria-label={`Display Order for ${cat.name}`}
+                    />
+                  </label>
+                )}
+              </div>
+            );
+          })}
           {categories.length === 0 && (
             <p className="admin-muted">
               No categories exist yet. Create one in{" "}

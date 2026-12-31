@@ -284,8 +284,18 @@ export async function getCampsInCategory(categoryId: string): Promise<PublicCamp
   const catSlugById = new Map(allCats.map((c) => [c.id, c.slug]));
   const currentCatSlug = catSlugById.get(categoryId) ?? "";
   const camps = (links ?? [])
-    .map((l) => l.camps as unknown as Record<string, unknown> | null)
-    .filter((c): c is Record<string, unknown> => Boolean(c) && c?.status === "published" && !c?.deleted_at);
+    .map((l) => ({
+      sortOrder: Number(l.sort_order ?? 0),
+      camp: l.camps as unknown as Record<string, unknown> | null
+    }))
+    .filter((entry): entry is { sortOrder: number; camp: Record<string, unknown> } =>
+      Boolean(entry.camp) && entry.camp?.status === "published" && !entry.camp?.deleted_at
+    )
+    .sort((a, b) => {
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return String(a.camp.name ?? "").localeCompare(String(b.camp.name ?? ""));
+    })
+    .map((entry) => entry.camp);
 
   if (camps.length === 0) return [];
   const mediaMap = await fetchMediaMap(camps.map((c) => c.hero_media_id as string).filter(Boolean));
