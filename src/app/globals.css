@@ -498,7 +498,7 @@ main#main:not(.admin-shell) {
 
 .intro-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--intro-cols, 2), minmax(0, 1fr));
   gap: clamp(1.5rem, 3vw, 2.25rem);
   align-items: stretch;
 }

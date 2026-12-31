@@ -70,27 +70,31 @@ function SafetyIcon({ id }: { id: string }) {
   }
 }
 
-export function Introduction({ copy }: { copy: Sections }) {
+export function Introduction({ copy }: { copy: Sections & { introSections?: Array<{ heading: string; paragraphs: string[] }> } }) {
+  const items =
+    copy.introSections && copy.introSections.length > 0
+      ? copy.introSections
+      : [
+          { heading: copy.intro.heading, paragraphs: copy.intro.paragraphs },
+          { heading: copy.experience.heading, paragraphs: copy.experience.paragraphs }
+        ];
+
   return (
     <section className="intro-section section-space">
-      <div className="container intro-grid">
-        <article className="intro-card">
-          <h2>{copy.intro.heading}</h2>
-          <div className="intro-card-body">
-            {copy.intro.paragraphs.map((text, idx) => (
-              <p key={`intro-${idx}-${text.slice(0, 24)}`}>{text}</p>
-            ))}
-          </div>
-        </article>
-
-        <article className="intro-card">
-          <h2>{copy.experience.heading}</h2>
-          <div className="intro-card-body">
-            {copy.experience.paragraphs.map((text, idx) => (
-              <p key={`exp-${idx}-${text.slice(0, 24)}`}>{text}</p>
-            ))}
-          </div>
-        </article>
+      <div
+        className="container intro-grid"
+        style={{ ["--intro-cols" as string]: String(items.length) }}
+      >
+        {items.map((item, idx) => (
+          <article key={`intro-col-${idx}-${item.heading.slice(0, 24)}`} className="intro-card">
+            <h2>{item.heading}</h2>
+            <div className="intro-card-body">
+              {item.paragraphs.map((text, pIdx) => (
+                <p key={`intro-p-${idx}-${pIdx}-${text.slice(0, 24)}`}>{text}</p>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );

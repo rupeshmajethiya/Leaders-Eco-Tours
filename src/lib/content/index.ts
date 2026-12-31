@@ -29,7 +29,7 @@ import {
   mergeNavigationItems
 } from "@/lib/content/navigation";
 import { mergeWhyChoose } from "@/lib/content/why-choose";
-import { mergeIntroSettings, splitIntroParagraphs } from "@/lib/content/intro";
+import { getIntroSections, mergeIntroSettings, splitIntroParagraphs } from "@/lib/content/intro";
 import { mergeHomepageContentSettings } from "@/lib/content/homepage-content";
 import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
@@ -538,6 +538,10 @@ export async function getSections() {
   const why = mergeWhyChoose(row?.why_choose_settings);
   const introSettings = mergeIntroSettings(row?.intro_settings);
   const homepageContent = mergeHomepageContentSettings(row?.homepage_content_settings);
+  const introSectionsList = getIntroSections(introSettings).map((item) => ({
+    heading: item.heading,
+    paragraphs: splitIntroParagraphs(item.content)
+  }));
   const welcomeParagraphs = splitIntroParagraphs(introSettings.welcomeContent);
   const experienceParagraphs = splitIntroParagraphs(introSettings.experienceContent);
   return {
@@ -570,6 +574,7 @@ export async function getSections() {
       paragraphs: experienceParagraphs,
       text: introSettings.experienceContent
     },
+    introSections: introSectionsList,
     why
   };
 }

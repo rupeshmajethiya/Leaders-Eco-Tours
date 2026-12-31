@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+export const introSectionItemSchema = z.object({
+  heading: z
+    .string()
+    .trim()
+    .min(1, "Section heading cannot be blank.")
+    .max(160, "Section heading must be 160 characters or fewer."),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Section content cannot be blank.")
+    .max(6000, "Section content must be 6,000 characters or fewer.")
+});
+
+export type IntroSectionItem = z.infer<typeof introSectionItemSchema>;
+
 export const introSettingsSchema = z.object({
   welcomeHeading: z
     .string()
@@ -20,7 +35,8 @@ export const introSettingsSchema = z.object({
     .string()
     .trim()
     .min(1, "Experience content cannot be blank.")
-    .max(3000, "Experience content must be 3,000 characters or fewer.")
+    .max(3000, "Experience content must be 3,000 characters or fewer."),
+  sections: z.array(introSectionItemSchema).min(1).optional()
 });
 
 export type IntroSettings = z.infer<typeof introSettingsSchema>;
@@ -49,21 +65,43 @@ export function splitIntroParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+export function getIntroSections(settings: IntroSettings): IntroSectionItem[] {
+  if (Array.isArray(settings.sections) && settings.sections.length > 0) {
+    return settings.sections;
+  }
+  return [
+    { heading: settings.welcomeHeading, content: settings.welcomeContent },
+    { heading: settings.experienceHeading, content: settings.experienceContent }
+  ];
+}
+
 export function mergeIntroSettings(raw: unknown): IntroSettings {
   if (!raw || typeof raw !== "object") {
     return { ...DEFAULT_INTRO_SETTINGS };
   }
 
   const r = raw as Record<string, unknown>;
-  const pick = (key: keyof IntroSettings) =>
+  const pick = (key: "welcomeHeading" | "welcomeContent" | "experienceHeading" | "experienceContent") =>
     typeof r[key] === "string" && (r[key] as string).trim()
       ? (r[key] as string).trim()
       : DEFAULT_INTRO_SETTINGS[key];
 
-  return {
+  const base: IntroSettings = {
     welcomeHeading: pick("welcomeHeading"),
     welcomeContent: pick("welcomeContent"),
     experienceHeading: pick("experienceHeading"),
     experienceContent: pick("experienceContent")
   };
+
+  if (Array.isArray(r.sections)) {
+    const valid = r.sections
+      .map((item) => introSectionItemSchema.safeParse(item))
+      .filter((res): res is { success: true; data: IntroSectionItem } => res.success)
+      .map((res) => res.data);
+    if (valid.length > 0) {
+      base.sections = valid;
+    }
+  }
+
+  return base;
 }
