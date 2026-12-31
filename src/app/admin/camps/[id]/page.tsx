@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { resolveMediaUrl } from "@/lib/content/media-url";
+import { resolveMediaUrlsBatch } from "@/lib/content/media-url";
 import { AdminShell } from "@/components/admin-shell";
 import {
   CampEditor,
@@ -73,14 +73,15 @@ export default async function AdminCampEditPage({
       ])
     : [{ data: [] }, { data: [] }];
 
-  const mediaWithUrls: AdminMediaItem[] = await Promise.all(
-    (mediaRows ?? []).map(async (m) => ({
-      id: m.id as string,
-      alt: m.alt as string,
-      url: (await resolveMediaUrl(m.path as string)) ?? "",
-      consent_confirmed: Boolean(m.consent_confirmed)
-    }))
+  const { urls: mediaUrlMap } = await resolveMediaUrlsBatch(
+    (mediaRows ?? []).map((m) => (m.path as string) ?? "").filter(Boolean)
   );
+  const mediaWithUrls: AdminMediaItem[] = (mediaRows ?? []).map((m) => ({
+    id: m.id as string,
+    alt: m.alt as string,
+    url: mediaUrlMap.get(m.path as string) ?? "",
+    consent_confirmed: Boolean(m.consent_confirmed)
+  }));
 
   let initial = EMPTY_CAMP;
   if (!isNew && db) {
