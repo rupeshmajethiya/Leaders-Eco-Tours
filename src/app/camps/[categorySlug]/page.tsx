@@ -145,7 +145,7 @@ export default async function CampCategoryPage({
                       ) : (
                         <span className="camp-card-more">View details</span>
                       )}
-                      <span className="camp-cat-arrow" aria-hidden="true">→</span>
+                      <span className="camp-cat-arrow" style={{ fontStyle: "italic", fontSize: "0.92rem", whiteSpace: "nowrap" }}>Know More</span>
                     </div>
                   </div>
                 </Link>
