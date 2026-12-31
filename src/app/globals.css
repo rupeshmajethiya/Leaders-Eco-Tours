@@ -493,7 +493,8 @@ main#main:not(.admin-shell) {
    ========================================= */
 .intro-section {
   background: white;
-  padding-bottom: clamp(1.75rem, 2.8vw, 2.5rem);
+  padding-top: clamp(1.25rem, 2.2vw, 1.75rem);
+  padding-bottom: clamp(1rem, 1.8vw, 1.5rem);
 }
 
 .intro-grid {
@@ -1024,7 +1025,11 @@ main#main:not(.admin-shell) {
    ========================================= */
 .why-section {
   background: var(--color-mist);
-  padding-bottom: clamp(1.5rem, 2.6vw, 2.25rem);
+  padding-bottom: clamp(1.1rem, 1.8vw, 1.5rem);
+}
+
+.intro-section + .programmes-section {
+  padding-top: clamp(1.25rem, 2.2vw, 1.75rem);
 }
 
 /* Prevent doubled vertical padding where the camps cards meet Why Choose on the homepage */
