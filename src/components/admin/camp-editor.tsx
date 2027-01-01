@@ -557,7 +557,7 @@ export function CampEditor({
         <h2>Lists (one item per line — leave blank to hide)</h2>
         <div className="admin-form-grid">
           <label className="admin-full">
-            Highlights / Itinerary (start each day with &ldquo;Day 1:&rdquo;, &ldquo;Day 2:&rdquo;, etc. — extra lines stay grouped under that day)
+            Itinerary (start each day with &ldquo;Day 1:&rdquo;, &ldquo;Day 2:&rdquo;, etc. — extra lines stay grouped under that day)
             <textarea
               rows={6}
               value={highlightsText}
