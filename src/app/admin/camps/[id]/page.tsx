@@ -28,6 +28,7 @@ const EMPTY_CAMP: CampEditorInitial = {
   inclusions: [],
   exclusions: [],
   things_to_carry: [],
+  faqs: [],
   price_rupees: "",
   price_note: "",
   hero_media_id: "",
@@ -113,6 +114,16 @@ export default async function AdminCampEditPage({
       inclusions: Array.isArray(row.inclusions) ? (row.inclusions as string[]) : [],
       exclusions: Array.isArray(row.exclusions) ? (row.exclusions as string[]) : [],
       things_to_carry: Array.isArray(row.things_to_carry) ? (row.things_to_carry as string[]) : [],
+      faqs: Array.isArray(row.faqs)
+        ? (row.faqs as Array<{ question?: unknown; answer?: unknown }>)
+            .filter(
+              (f) =>
+                f &&
+                typeof f.question === "string" &&
+                typeof f.answer === "string"
+            )
+            .map((f) => ({ question: String(f.question), answer: String(f.answer) }))
+        : [],
       price_rupees: paiseToRupeesInput(
         row.price_paise === null || row.price_paise === undefined
           ? null

@@ -5,6 +5,7 @@ export type CampUiSettings = {
   categoryTitleSuffix: string;
   categoryEmptyHeading: string;
   categoryEmptyText: string;
+  faqDocumentUrl?: string;
   detailLabels: {
     overview: string;
     gallery: string;
@@ -32,6 +33,7 @@ export const DEFAULT_CAMP_SETTINGS: CampUiSettings = {
   categoryEmptyHeading: "No camps published here yet",
   categoryEmptyText:
     "New camps for this category are being updated. Call or WhatsApp us for upcoming schedules.",
+  faqDocumentUrl: "",
   detailLabels: {
     overview: "Overview",
     gallery: "Photo Gallery",
@@ -60,6 +62,7 @@ export function mergeCampSettings(raw: unknown): CampUiSettings {
     categoryTitleSuffix: r.categoryTitleSuffix?.trim() || DEFAULT_CAMP_SETTINGS.categoryTitleSuffix,
     categoryEmptyHeading: r.categoryEmptyHeading?.trim() || DEFAULT_CAMP_SETTINGS.categoryEmptyHeading,
     categoryEmptyText: r.categoryEmptyText?.trim() || DEFAULT_CAMP_SETTINGS.categoryEmptyText,
+    faqDocumentUrl: typeof r.faqDocumentUrl === "string" ? r.faqDocumentUrl.trim() : "",
     detailLabels: {
       overview: r.detailLabels?.overview?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.overview,
       gallery: r.detailLabels?.gallery?.trim() || DEFAULT_CAMP_SETTINGS.detailLabels.gallery,

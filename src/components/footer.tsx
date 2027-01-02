@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { SiteSettings } from "@/types/site";
+import { SocialPlatformIcon, type SocialIconName } from "@/components/footer-social-icon";
 import type { getFooterSettings } from "@/lib/content";
 
 type FooterSettings = Awaited<ReturnType<typeof getFooterSettings>>;
@@ -35,9 +36,208 @@ export function Footer({
     }
   ].filter((link) => Boolean(link.href));
 
+  const customFooter =
+    "builder" in settings && settings.builder && settings.builder.columns.length > 0
+      ? settings.builder
+      : null;
+
+  const colGap: Record<string, string> = {
+    tight: "0.3rem",
+    normal: "0.55rem",
+    relaxed: "0.9rem"
+  };
+
+  const bgStyle: CSSProperties | undefined = customFooter?.background
+    ? {
+        backgroundColor: customFooter.background.color || undefined,
+        backgroundImage: customFooter.background.imageUrl
+          ? `url("${customFooter.background.imageUrl}")`
+          : undefined,
+        backgroundPosition: customFooter.background.position || undefined,
+        backgroundSize: customFooter.background.size || undefined,
+        backgroundRepeat: customFooter.background.repeat || undefined
+      }
+    : undefined;
+
+  const hasCustomBg = Boolean(
+    customFooter?.background?.imageUrl || customFooter?.background?.color
+  );
+
   return (
-    <footer className="site-footer">
-      <div className="footer-info">
+    <footer className="site-footer" style={bgStyle}>
+      <div
+        className="footer-info"
+        style={hasCustomBg ? { background: "transparent" } : undefined}
+      >
+        {customFooter ? (
+          <div className="container">
+            <div className={customFooter.logoUrl ? "footer-builder-top" : undefined}>
+              {customFooter.logoUrl ? (
+                <div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={customFooter.logoUrl}
+                    alt={site.logoAlt}
+                    className="footer-builder-logo"
+                    style={
+                      {
+                        "--footer-logo-w": `${customFooter.logoWidth ?? 180}px`,
+                        "--footer-logo-mobile-w": `${customFooter.logoMobileWidth ?? 140}px`,
+                        height: customFooter.logoHeight ? `${customFooter.logoHeight}px` : "auto",
+                        maxHeight: customFooter.logoHeight ? `${customFooter.logoHeight}px` : undefined
+                      } as CSSProperties
+                    }
+                  />
+                </div>
+              ) : null}
+              <div className="footer-builder-grid">
+            {customFooter.columns.map((col) => (
+              <div
+                key={col.id}
+                className="footer-nav"
+                style={{
+                  textAlign: col.align ?? "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: colGap[col.gap] ?? colGap.normal,
+                  minWidth: 0
+                }}
+              >
+                {col.items.map((item) => {
+                  if (item.type === "heading") {
+                    const headingHref = item.href?.trim();
+                    if (!headingHref) {
+                      return <h2 key={item.id}>{item.label}</h2>;
+                    }
+                    const isExternal =
+                      Boolean(item.newTab) ||
+                      headingHref.startsWith("http://") ||
+                      headingHref.startsWith("https://");
+                    return (
+                      <h2 key={item.id}>
+                        {isExternal ? (
+                          <a
+                            href={headingHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: "inherit", textDecoration: "none" }}
+                          >
+                            {item.label}
+                          </a>
+                        ) : (
+                          <Link
+                            href={headingHref}
+                            style={{ color: "inherit", textDecoration: "none" }}
+                          >
+                            {item.label}
+                          </Link>
+                        )}
+                      </h2>
+                    );
+                  }
+                  if (item.type === "text") {
+                    return <p key={item.id} style={{ margin: 0 }}>{item.label}</p>;
+                  }
+                  const href = item.href?.trim() || "#";
+                  if (item.newTab || href.startsWith("http://") || href.startsWith("https://")) {
+                    return (
+                      <a key={item.id} href={href} target="_blank" rel="noopener noreferrer">
+                        {item.label}
+                      </a>
+                    );
+                  }
+                  return (
+                    <Link key={item.id} href={href}>
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+            </div>
+            </div>
+            {(customFooter.contacts?.length || customFooter.socials?.length) ? (
+              <div
+                style={{
+                  marginTop: "1.5rem",
+                  paddingTop: "1rem",
+                  borderTop: "1px solid rgba(19, 51, 39, 0.14)",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "1rem 2rem",
+                  alignItems: "center",
+                  justifyContent: "space-between"
+                }}
+              >
+                {customFooter.contacts && customFooter.contacts.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem 1.5rem", alignItems: "center" }}>
+                    {customFooter.contacts.map((c) => {
+                      const text = c.label?.trim() || c.value;
+                      if (c.type === "phone") {
+                        const clean = c.value.replace(/[^\d+]/g, "");
+                        return (
+                          <a key={c.id} href={`tel:${clean}`} style={{ color: "var(--color-forest)", fontWeight: 600 }}>
+                            {text}
+                          </a>
+                        );
+                      }
+                      if (c.type === "whatsapp") {
+                        const digits = c.value.replace(/\D/g, "");
+                        return (
+                          <a key={c.id} href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" style={{ color: "var(--color-forest)", fontWeight: 600 }}>
+                            {text}
+                          </a>
+                        );
+                      }
+                      if (c.type === "email") {
+                        const email = c.value.trim().replace(/^mailto:/i, "");
+                        return (
+                          <a key={c.id} href={`mailto:${email}`} style={{ color: "var(--color-forest)", fontWeight: 600 }}>
+                            {text}
+                          </a>
+                        );
+                      }
+                      return (
+                        <span key={c.id} style={{ color: "var(--color-ink)", whiteSpace: "pre-line" }}>
+                          {text}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {customFooter.socials && customFooter.socials.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", alignItems: "center" }}>
+                    {customFooter.socials.map((s) => {
+                      const iconName: SocialIconName =
+                        s.platform === "custom" ? (s.icon ?? "globe") : s.platform;
+                      return (
+                        <a
+                          key={s.id}
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={s.label?.trim() || s.platform}
+                          title={s.label?.trim() || s.platform}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            textDecoration: "none",
+                            background: "transparent",
+                            border: "none",
+                            padding: 0
+                          }}
+                        >
+                          <SocialPlatformIcon name={iconName} size={22} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+        ) : (
         <div className="container footer-info-grid">
           <div className="footer-brand">
             <div className="logo-panel">
@@ -101,6 +301,20 @@ export function Footer({
             <Link href="/camps">{site.footerCopy.summerCamps}</Link>
             <Link href="/#contact">{site.footerCopy.contact}</Link>
             <Link href="/privacy">{site.footerCopy.privacy}</Link>
+            <a
+              href="https://docs.google.com/document/d/1nuCVJ3adBPsUrw3haPBm6rrgujqOvImrrzt1GMtWMC8/edit?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Cancellation &amp; Refund Policy
+            </a>
+            <a
+              href="https://docs.google.com/document/d/1Cdxcz41_f0KNid3M5DojQM_sNjA86skxfarweF6qaVc/edit?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Disclaimer
+            </a>
           </nav>
           <div className="footer-contact">
             <h2>{site.footerCopy.getInTouchHeading}</h2>
@@ -111,24 +325,32 @@ export function Footer({
             </a>
           </div>
         </div>
+        )}
       </div>
 
+      {(!customFooter || customFooter.landscapeBand?.imageUrl || settings.image?.src) && (
       <div
-        className={`footer-landscape footer-landscape-${settings.height}`}
+        className={`footer-landscape footer-landscape-${customFooter?.landscapeBand?.height ?? settings.height}`}
         style={
           {
-            "--footer-overlay-opacity": settings.overlay / 100
+            "--footer-overlay-opacity": (customFooter?.landscapeBand?.overlay ?? settings.overlay) / 100
           } as CSSProperties
         }
       >
-        {settings.image ? (
-          <Image
-            src={settings.image.src}
+        {(customFooter?.landscapeBand?.imageUrl || settings.image?.src) ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={customFooter?.landscapeBand?.imageUrl || settings.image!.src}
             alt=""
-            fill
-            sizes="100vw"
             className="footer-landscape-photo"
-            style={{ objectPosition: settings.position }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: customFooter?.landscapeBand?.position ?? settings.position
+            }}
           />
         ) : null}
         <div className="footer-landscape-overlay" aria-hidden="true" />
@@ -136,6 +358,7 @@ export function Footer({
           <p className="copyright">{site.footerCopy.copyright}</p>
         </div>
       </div>
+      )}
     </footer>
   );
 }

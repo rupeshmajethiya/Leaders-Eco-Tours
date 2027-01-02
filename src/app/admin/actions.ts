@@ -871,3 +871,177 @@ export async function saveHomepageContentAction(payload: unknown): Promise<Actio
     message: "Homepage Content saved and live on the website."
   };
 }
+
+export async function saveFaqDocumentUrlAction(rawUrl: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const { faqDocumentUrlSchema } = await import("@/lib/camps/schemas");
+  const parsed = faqDocumentUrlSchema.safeParse(rawUrl);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Enter a valid FAQ Document URL."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("camp_settings")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const existingCampSettings =
+    current?.camp_settings && typeof current.camp_settings === "object"
+      ? (current.camp_settings as Record<string, unknown>)
+      : {};
+
+  const { error } = await writeDb
+    .from("site_settings")
+    .update({
+      camp_settings: { ...existingCampSettings, faqDocumentUrl: parsed.data },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.faq_document_url",
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: parsed.data
+      ? "FAQ Document URL saved and live on all camp pages."
+      : "FAQ Document URL cleared."
+  };
+}
+
+export async function saveHeroCarouselAction(payload: unknown): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const { heroCarouselSettingsSchema } = await import("@/lib/content/hero-carousel");
+  const parsed = heroCarouselSettingsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the carousel photographs."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("hero_settings")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const existingHeroSettings =
+    current?.hero_settings && typeof current.hero_settings === "object"
+      ? (current.hero_settings as Record<string, unknown>)
+      : {};
+
+  const normalizedSlides = parsed.data.slides.map((s, idx) => ({
+    ...s,
+    sortOrder: idx
+  }));
+  const firstEnabled = normalizedSlides.find((s) => s.enabled)?.mediaId ?? null;
+
+  const { error } = await writeDb
+    .from("site_settings")
+    .update({
+      hero_settings: {
+        ...existingHeroSettings,
+        mediaId: firstEnabled ?? (existingHeroSettings.mediaId as string | null) ?? null,
+        slides: normalizedSlides
+      },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: "settings.update.hero_carousel",
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  revalidatePublicContent();
+  return {
+    ok: true,
+    message: "Homepage Photo Carousel saved and live on the website."
+  };
+}
+
+export async function saveFooterBuilderDraftAction(payload: unknown): Promise<ActionState> {
+  return persistFooterBuilderState("draft", payload);
+}
+
+export async function publishFooterBuilderAction(payload: unknown): Promise<ActionState> {
+  return persistFooterBuilderState("publish", payload);
+}
+
+async function persistFooterBuilderState(
+  mode: "draft" | "publish",
+  payload: unknown
+): Promise<ActionState> {
+  const { session, supabase } = await getAuthedDb("owner");
+  const { footerConfigSchema, mergeFooterBuilderState } = await import("@/lib/content/footer-builder");
+  const parsed = footerConfigSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Check the footer columns and items."
+    };
+  }
+
+  const writeDb = createSupabaseAdminClient() ?? supabase;
+  const { data: current } = await supabase
+    .from("site_settings")
+    .select("footer_settings")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const existing =
+    current?.footer_settings && typeof current.footer_settings === "object"
+      ? (current.footer_settings as Record<string, unknown>)
+      : {};
+
+  const prevState = mergeFooterBuilderState(existing);
+  const nextState =
+    mode === "publish"
+      ? { draft: parsed.data, published: parsed.data }
+      : { draft: parsed.data, published: prevState.published };
+
+  const { error } = await writeDb
+    .from("site_settings")
+    .update({
+      footer_settings: { ...existing, builderState: nextState },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+
+  if (error) return { ok: false, message: `Save failed: ${error.message}` };
+
+  await logAudit({
+    actorEmail: session.email,
+    action: mode === "publish" ? "settings.publish.footer_builder" : "settings.draft.footer_builder",
+    entityType: "site_settings",
+    entityId: "1"
+  });
+  if (mode === "publish") revalidatePublicContent();
+  return {
+    ok: true,
+    message:
+      mode === "publish"
+        ? "Footer published live across the website."
+        : "Footer draft saved. The live footer is unchanged."
+  };
+}
+
+export async function saveFooterBuilderAction(payload: unknown): Promise<ActionState> {
+  return persistFooterBuilderState("draft", payload);
+}

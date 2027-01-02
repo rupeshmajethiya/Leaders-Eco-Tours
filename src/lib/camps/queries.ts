@@ -52,6 +52,7 @@ export type PublicCampDetail = PublicCampSummary & {
   inclusions: string[];
   exclusions: string[];
   thingsToCarry: string[];
+  faqs?: Array<{ question: string; answer: string }>;
   gallery: ResolvedMedia[];
   hasPdf: boolean;
   itineraryPdfName: string;
@@ -443,6 +444,18 @@ export async function resolvePublicCampPage(
     inclusions: Array.isArray(row.inclusions) ? (row.inclusions as string[]) : [],
     exclusions: Array.isArray(row.exclusions) ? (row.exclusions as string[]) : [],
     thingsToCarry: Array.isArray(row.things_to_carry) ? (row.things_to_carry as string[]) : [],
+    faqs: Array.isArray(row.faqs)
+      ? (row.faqs as Array<{ question?: unknown; answer?: unknown }>)
+          .filter(
+            (f) =>
+              f &&
+              typeof f.question === "string" &&
+              f.question.trim().length > 0 &&
+              typeof f.answer === "string" &&
+              f.answer.trim().length > 0
+          )
+          .map((f) => ({ question: String(f.question).trim(), answer: String(f.answer).trim() }))
+      : [],
     pricePaise: row.price_paise === null || row.price_paise === undefined ? null : Number(row.price_paise),
     priceNote: (row.price_note as string) ?? "",
     heroImage: row.hero_media_id ? (mediaMap.get(row.hero_media_id as string) ?? null) : null,

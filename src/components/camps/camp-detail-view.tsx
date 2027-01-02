@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FormattedText } from "@/components/formatted-text";
 import { CampBookNowButton } from "@/components/camps/camp-book-now-button";
 import { CampPhotosButton } from "@/components/camps/camp-photos-button";
+import { CampSectionNav, type CampNavItem } from "@/components/camps/camp-section-nav";
 import { PageTitleStrip } from "@/components/page-title-strip";
 import { groupItineraryDays } from "@/lib/camps/itinerary";
 import { formatRupees } from "@/lib/camps/schemas";
@@ -45,6 +46,18 @@ export function CampDetailView({
 
   const pdfHref = `/api/camps/${camp.id}/itinerary-pdf`;
 
+  const faqDocUrl = (settings.faqDocumentUrl ?? "").trim();
+
+  const navItems: CampNavItem[] = [
+    { id: "camp-overview", label: "Overview" },
+    { id: "camp-itinerary", label: "Itinerary" },
+    { id: "camp-inclusions", label: "Inclusions / Exclusions" },
+    { id: "camp-carry", label: "Things to Carry" },
+    { id: "camp-fee", label: "Camp Fee" },
+    { id: "camp-photos", label: "Camp Photos" },
+    ...(faqDocUrl ? [{ id: "camp-faqs", label: "FAQs", href: faqDocUrl }] : [])
+  ];
+
   return (
     <article className="camp-detail-page">
       <PageTitleStrip
@@ -70,6 +83,8 @@ export function CampDetailView({
           />
         </div>
       )}
+
+      <CampSectionNav items={navItems} />
 
       <div className="container camp-detail-layout">
         {/* Main content column */}
@@ -110,7 +125,7 @@ export function CampDetailView({
 
           {/* Overview */}
           {camp.overview ? (
-            <section className="camp-detail-block is-card">
+            <section id="camp-overview" className="camp-detail-block is-card camp-nav-target">
               <h2 className="camp-detail-h2">{L.overview}</h2>
               <div className="camp-prose">
                 <p>
@@ -122,7 +137,7 @@ export function CampDetailView({
 
           {/* Itinerary / Highlights table */}
           {camp.highlights.length > 0 && (
-            <section className="camp-detail-block">
+            <section id="camp-itinerary" className="camp-detail-block camp-nav-target">
               <h2 className="camp-detail-h2">{L.highlights}</h2>
               <div className="camp-itinerary-table-wrap">
                 <table className="camp-itinerary-table">
@@ -155,7 +170,7 @@ export function CampDetailView({
 
           {/* Inclusions & Exclusions */}
           {(camp.inclusions.length > 0 || camp.exclusions.length > 0) && (
-            <section className="camp-detail-block camp-inc-exc-grid">
+            <section id="camp-inclusions" className="camp-detail-block camp-inc-exc-grid camp-nav-target">
               {camp.inclusions.length > 0 && (
                 <div className="camp-box is-included">
                   <h3>{L.inclusions}</h3>
@@ -181,7 +196,7 @@ export function CampDetailView({
 
           {/* Things to Carry */}
           {camp.thingsToCarry.length > 0 && (
-            <section className="camp-detail-block is-card">
+            <section id="camp-carry" className="camp-detail-block is-card camp-nav-target">
               <h2 className="camp-detail-h2">{L.thingsToCarry}</h2>
               <ul className="camp-carry-grid">
                 {camp.thingsToCarry.map((item, idx) => (
@@ -190,10 +205,13 @@ export function CampDetailView({
               </ul>
             </section>
           )}
+
+          {/* Camp Photos anchor */}
+          <div id="camp-photos" className="camp-nav-target" />
         </div>
 
         {/* Sticky action sidebar */}
-        <aside className="camp-detail-aside">
+        <aside id="camp-fee" className="camp-detail-aside camp-nav-target">
           <div className="camp-action-card">
             {camp.pricePaise !== null && (
               <div className="camp-price-block">

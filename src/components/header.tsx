@@ -172,7 +172,7 @@ export function Header({ site }: { site: SiteSettings }) {
           onClick={handleHomeTopClick}
         >
           <Image
-            src={useLightHomeHeader ? "/images/lets-logo-white.svg" : "/images/lets-logo.svg"}
+            src="/images/lets-logo.svg"
             alt=""
             width={500}
             height={244}

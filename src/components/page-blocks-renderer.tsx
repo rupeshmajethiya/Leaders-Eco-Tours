@@ -1,6 +1,22 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { PageBlock } from "@/lib/admin/page-blocks";
+import type { HeadingStyle, PageBlock } from "@/lib/admin/page-blocks";
+
+function headingStyleProps(style?: HeadingStyle): {
+  className?: string;
+  style?: CSSProperties;
+} {
+  if (!style || Object.values(style).every((v) => v === undefined)) return {};
+  const vars: Record<string, string> = {};
+  if (style.fontSizeDesktop !== undefined) vars["--h-fs-desktop"] = `${style.fontSizeDesktop}px`;
+  if (style.fontSizeMobile !== undefined) vars["--h-fs-mobile"] = `${style.fontSizeMobile}px`;
+  if (style.fontWeight !== undefined) vars["--h-fw"] = style.fontWeight;
+  if (style.color !== undefined) vars["--h-color"] = style.color;
+  if (style.textAlign !== undefined) vars["--h-align"] = style.textAlign;
+  if (style.letterSpacing !== undefined) vars["--h-ls"] = `${style.letterSpacing}em`;
+  return { className: "cms-custom-heading", style: vars as CSSProperties };
+}
 
 export type ResolvedMediaMap = Record<string, { url: string; alt: string }>;
 
@@ -18,19 +34,26 @@ export function PageBlocksRenderer({
     <div className="cms-blocks">
       {blocks.map((block) => {
         switch (block.type) {
-          case "heading":
+          case "heading": {
+            const hp = headingStyleProps(block.headingStyle);
             return (
               <section key={block.id} className="cms-block cms-block-heading">
                 <div className="container">
                   {block.level === "h3" ? (
-                    <h3>{block.text}</h3>
+                    <h3 className={hp.className} style={hp.style}>{block.text}</h3>
                   ) : (
-                    <h2 className="display-h2">{block.text}</h2>
+                    <h2
+                      className={`display-h2${hp.className ? ` ${hp.className}` : ""}`}
+                      style={hp.style}
+                    >
+                      {block.text}
+                    </h2>
                   )}
                   {block.subtitle && <p className="cms-subtitle">{block.subtitle}</p>}
                 </div>
               </section>
             );
+          }
 
           case "text":
             return (
@@ -82,11 +105,19 @@ export function PageBlocksRenderer({
             );
           }
 
-          case "itinerary":
+          case "itinerary": {
+            const hp = headingStyleProps(block.headingStyle);
             return (
               <section key={block.id} className="cms-block cms-block-mist">
                 <div className="container">
-                  {block.heading && <h2 className="display-h2">{block.heading}</h2>}
+                  {block.heading && (
+                    <h2
+                      className={`display-h2${hp.className ? ` ${hp.className}` : ""}`}
+                      style={hp.style}
+                    >
+                      {block.heading}
+                    </h2>
+                  )}
                   <ol className="itinerary-timeline">
                     {block.items.map((item, i) => (
                       <li key={i} className="itinerary-day">
@@ -103,12 +134,21 @@ export function PageBlocksRenderer({
                 </div>
               </section>
             );
+          }
 
-          case "faq":
+          case "faq": {
+            const hp = headingStyleProps(block.headingStyle);
             return (
               <section key={block.id} className="cms-block">
                 <div className="container cms-faq-list">
-                  {block.heading && <h2 className="display-h2">{block.heading}</h2>}
+                  {block.heading && (
+                    <h2
+                      className={`display-h2${hp.className ? ` ${hp.className}` : ""}`}
+                      style={hp.style}
+                    >
+                      {block.heading}
+                    </h2>
+                  )}
                   {block.items.map((item, i) => (
                     <details key={i} className="cms-faq-item">
                       <summary>{item.question}</summary>
@@ -118,16 +158,25 @@ export function PageBlocksRenderer({
                 </div>
               </section>
             );
+          }
 
           case "cards": {
             const validItems = block.items.filter((item) => item.title.trim().length > 0);
             if (validItems.length === 0) return null;
+            const hp = headingStyleProps(block.headingStyle);
             const gridClass =
               block.columns === "2" ? "cms-cards-grid is-two" : "cms-cards-grid is-three";
             return (
               <section key={block.id} className="cms-block cms-block-cards">
                 <div className="container">
-                  {block.heading && <h2 className="display-h2">{block.heading}</h2>}
+                  {block.heading && (
+                    <h2
+                      className={`display-h2${hp.className ? ` ${hp.className}` : ""}`}
+                      style={hp.style}
+                    >
+                      {block.heading}
+                    </h2>
+                  )}
                   {block.subtitle && <p className="cms-subtitle">{block.subtitle}</p>}
                   <div className={gridClass}>
                     {validItems.map((item, i) => (
@@ -142,12 +191,13 @@ export function PageBlocksRenderer({
             );
           }
 
-          case "cta":
+          case "cta": {
+            const hp = headingStyleProps(block.headingStyle);
             return (
               <section key={block.id} className="cms-block cms-block-forest">
                 <div className="container cms-cta-inner">
                   <div>
-                    <h2>{block.heading}</h2>
+                    <h2 className={hp.className} style={hp.style}>{block.heading}</h2>
                     {block.text && <p>{block.text}</p>}
                   </div>
                   <Link href={block.buttonHref} className="button">
@@ -156,6 +206,7 @@ export function PageBlocksRenderer({
                 </div>
               </section>
             );
+          }
 
           default:
             return null;

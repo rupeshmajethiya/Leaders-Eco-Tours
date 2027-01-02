@@ -37,6 +37,7 @@ export type CampEditorInitial = {
   inclusions: string[];
   exclusions: string[];
   things_to_carry: string[];
+  faqs: Array<{ question: string; answer: string }>;
   price_rupees: string;
   price_note: string;
   hero_media_id: string;
@@ -204,6 +205,9 @@ export function CampEditor({
           inclusions: fromLines(inclusionsText),
           exclusions: fromLines(exclusionsText),
           things_to_carry: fromLines(carryText),
+          faqs: form.faqs
+            .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))
+            .filter((f) => f.question.length > 0 && f.answer.length > 0),
           hero_media_id: form.hero_media_id || null,
           canonical_category_id: form.canonical_category_id || null
         });
@@ -711,6 +715,147 @@ export function CampEditor({
             Kept as backup information. The public &ldquo;Camp Photos&rdquo; button now opens the integrated photo gallery pop-up above and hides automatically if no gallery photos are uploaded.
           </p>
         </div>
+      </section>
+
+      {/* FAQs */}
+      <section className="admin-panel">
+        <div className="admin-panel-head">
+          <h2>FAQs (optional)</h2>
+          <button
+            type="button"
+            className="admin-mini-btn"
+            onClick={() => {
+              setForm((prev) => ({
+                ...prev,
+                faqs: [...prev.faqs, { question: "", answer: "" }]
+              }));
+              setDirty(true);
+            }}
+          >
+            + Add FAQ
+          </button>
+        </div>
+        {form.faqs.length === 0 ? (
+          <p className="admin-muted">
+            No FAQs added yet. The FAQs section and navigation tab stay hidden on the website until at least one FAQ is saved.
+          </p>
+        ) : (
+          <div className="admin-stack" style={{ gap: "0.9rem" }}>
+            {form.faqs.map((faq, idx) => (
+              <div
+                key={`camp-faq-edit-${idx}`}
+                style={{
+                  border: "1px solid rgba(27, 69, 53, 0.16)",
+                  borderRadius: "0.5rem",
+                  padding: "0.9rem",
+                  background: "#fafcfb"
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "0.5rem",
+                    marginBottom: "0.6rem"
+                  }}
+                >
+                  <strong>FAQ {idx + 1}</strong>
+                  <div style={{ display: "flex", gap: "0.35rem" }}>
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      aria-label={`Move FAQ ${idx + 1} up`}
+                      disabled={idx === 0}
+                      onClick={() => {
+                        setForm((prev) => {
+                          const next = [...prev.faqs];
+                          const [moved] = next.splice(idx, 1);
+                          next.splice(idx - 1, 0, moved);
+                          return { ...prev, faqs: next };
+                        });
+                        setDirty(true);
+                      }}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      aria-label={`Move FAQ ${idx + 1} down`}
+                      disabled={idx === form.faqs.length - 1}
+                      onClick={() => {
+                        setForm((prev) => {
+                          const next = [...prev.faqs];
+                          const [moved] = next.splice(idx, 1);
+                          next.splice(idx + 1, 0, moved);
+                          return { ...prev, faqs: next };
+                        });
+                        setDirty(true);
+                      }}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-mini-btn is-danger"
+                      aria-label={`Delete FAQ ${idx + 1}`}
+                      onClick={() => {
+                        setForm((prev) => ({
+                          ...prev,
+                          faqs: prev.faqs.filter((_, i) => i !== idx)
+                        }));
+                        setDirty(true);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <div className="admin-stack">
+                  <label style={{ display: "flex", flexDirection: "column", gap: "0.3rem", width: "100%" }}>
+                    Question
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={faq.question}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          faqs: prev.faqs.map((item, i) =>
+                            i === idx ? { ...item, question: val } : item
+                          )
+                        }));
+                        setDirty(true);
+                      }}
+                      style={{ width: "100%" }}
+                    />
+                  </label>
+                  <label style={{ display: "flex", flexDirection: "column", gap: "0.3rem", width: "100%" }}>
+                    Answer
+                    <textarea
+                      rows={3}
+                      maxLength={3000}
+                      value={faq.answer}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          faqs: prev.faqs.map((item, i) =>
+                            i === idx ? { ...item, answer: val } : item
+                          )
+                        }));
+                        setDirty(true);
+                      }}
+                      style={{ width: "100%", resize: "vertical" }}
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* SEO */}

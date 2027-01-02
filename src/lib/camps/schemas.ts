@@ -78,6 +78,13 @@ export const googleDriveUrlSchema = z
   )
   .default("");
 
+export const campFaqItemSchema = z.object({
+  question: z.string().trim().min(1, "FAQ question is required.").max(300),
+  answer: z.string().trim().min(1, "FAQ answer is required.").max(3000)
+});
+
+export type CampFaqItem = z.infer<typeof campFaqItemSchema>;
+
 export const campInputSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(2, "Camp name is required.").max(140),
@@ -92,6 +99,7 @@ export const campInputSchema = z.object({
   inclusions: z.array(z.string().trim().min(1).max(300)).max(40).default([]),
   exclusions: z.array(z.string().trim().min(1).max(300)).max(40).default([]),
   things_to_carry: z.array(z.string().trim().min(1).max(300)).max(50).default([]),
+  faqs: z.array(campFaqItemSchema).max(50).default([]),
   price_rupees: z.string().max(30).default(""),
   price_note: z.string().trim().max(1000).default(""),
   hero_media_id: z.string().trim().nullable().optional(),
@@ -116,6 +124,22 @@ export const pdfUploadSchema = z.object({
   sizeBytes: z.number().int().min(1).max(10 * 1024 * 1024, "PDF must be 10 MB or smaller.")
 });
 
+export const faqDocumentUrlSchema = z
+  .string()
+  .trim()
+  .max(1000, "FAQ Document URL must be 1,000 characters or fewer.")
+  .refine((val) => {
+    if (val === "") return true;
+    if (val.startsWith("/") && !val.startsWith("//")) return true;
+    try {
+      const parsed = new URL(val);
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }, "Enter a valid path starting with / or a URL starting with https:// or http:// (or leave blank).")
+  .default("");
+
 export const campSettingsSchema = z.object({
   navLabel: z.string().trim().min(1).max(40),
   sectionHeading: z.string().trim().min(1).max(120),
@@ -123,6 +147,7 @@ export const campSettingsSchema = z.object({
   categoryTitleSuffix: z.string().trim().max(80).default("Leaders Eco Tours"),
   categoryEmptyHeading: z.string().trim().min(1).max(140),
   categoryEmptyText: z.string().trim().max(400).default(""),
+  faqDocumentUrl: faqDocumentUrlSchema,
   detailLabels: z.object({
     overview: z.string().trim().min(1).max(60),
     gallery: z.string().trim().min(1).max(60),

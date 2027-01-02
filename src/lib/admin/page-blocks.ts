@@ -33,13 +33,25 @@ export const safeHrefSchema = z
     "Use a relative path (/...), anchor (#...), https://, tel:, or mailto: link."
   );
 
+export const headingStyleSchema = z.object({
+  fontSizeDesktop: z.number().min(14).max(72).optional(),
+  fontSizeMobile: z.number().min(14).max(56).optional(),
+  fontWeight: z.enum(["400", "500", "600", "700"]).optional(),
+  color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  textAlign: z.enum(["left", "center", "right"]).optional(),
+  letterSpacing: z.number().min(-0.1).max(0.3).optional()
+});
+
+export type HeadingStyle = z.output<typeof headingStyleSchema>;
+
 export const pageBlockSchema = z.discriminatedUnion("type", [
   z.object({
     id: z.string().min(1).max(60),
     type: z.literal("heading"),
     text: z.string().trim().min(1).max(200),
     level: z.enum(["h2", "h3"]).default("h2"),
-    subtitle: z.string().trim().max(400).default("")
+    subtitle: z.string().trim().max(400).default(""),
+    headingStyle: headingStyleSchema.optional()
   }),
   z.object({
     id: z.string().min(1).max(60),
@@ -61,6 +73,7 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
     id: z.string().min(1).max(60),
     type: z.literal("itinerary"),
     heading: z.string().trim().max(160).default("Itinerary"),
+    headingStyle: headingStyleSchema.optional(),
     items: z
       .array(
         z.object({
@@ -76,6 +89,7 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
     id: z.string().min(1).max(60),
     type: z.literal("faq"),
     heading: z.string().trim().max(160).default("Frequently asked questions"),
+    headingStyle: headingStyleSchema.optional(),
     items: z
       .array(
         z.object({
@@ -90,6 +104,7 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
     id: z.string().min(1).max(60),
     type: z.literal("cards"),
     heading: z.string().trim().max(160).default(""),
+    headingStyle: headingStyleSchema.optional(),
     subtitle: z.string().trim().max(400).default(""),
     columns: z.enum(["2", "3"]).default("3"),
     items: z
@@ -106,6 +121,7 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
     id: z.string().min(1).max(60),
     type: z.literal("cta"),
     heading: z.string().trim().min(1).max(200),
+    headingStyle: headingStyleSchema.optional(),
     text: z.string().trim().max(600).default(""),
     buttonLabel: z.string().trim().min(1).max(80),
     buttonHref: safeHrefSchema

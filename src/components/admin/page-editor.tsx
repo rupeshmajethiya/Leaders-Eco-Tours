@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { archivePageAction, savePageAction } from "@/app/admin/stage3-actions";
 import type { ActionState } from "@/app/admin/actions";
-import type { PageBlock } from "@/lib/admin/page-blocks";
+import type { HeadingStyle, PageBlock } from "@/lib/admin/page-blocks";
+import { HeadingStylePanel } from "./heading-style-panel";
 import type { MediaOption } from "./media-option";
 
 export type PageEditModel = {
@@ -179,6 +180,21 @@ export function PageEditor({
             </button>
           </div>
         </div>
+
+        {slug === "about-us" && (
+          <HeadingStylePanel
+            blocks={blocks}
+            
+            onUpdateStyle={(blockId, nextStyle: HeadingStyle | undefined) => {
+              setBlocks((prev) =>
+                prev.map((b) =>
+                  b.id === blockId ? ({ ...b, headingStyle: nextStyle } as PageBlock) : b
+                )
+              );
+              setMsg(null);
+            }}
+          />
+        )}
 
         {blocks.length === 0 ? (
           <p className="admin-muted">No blocks added yet. Choose a block type above and click Add block.</p>

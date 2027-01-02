@@ -1,3 +1,4 @@
+
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { sections } from "@/content/sections";
@@ -32,6 +33,8 @@ import { mergeWhyChoose } from "@/lib/content/why-choose";
 import { getIntroSections, mergeIntroSettings, splitIntroParagraphs } from "@/lib/content/intro";
 import { mergeHomepageContentSettings } from "@/lib/content/homepage-content";
 import { mergeFooterBackgroundSettings } from "@/lib/content/footer-settings";
+import { mergeFooterBuilder } from "@/lib/content/footer-builder";
+import { mergeHeroCarouselSlides } from "@/lib/content/hero-carousel";
 import type { Destination, ItineraryDay, Programme, SafetyItem } from "@/types/content";
 
 type DbMediaRow = {
@@ -60,7 +63,10 @@ type DbSettingsRow = {
   safety_points: SafetyItem[] | null;
   camp_settings: unknown;
   navigation_labels?: unknown;
-  hero_settings?: { mediaId?: string | null } | null;
+  hero_settings?: {
+    mediaId?: string | null;
+    slides?: unknown;
+  } | null;
   why_choose_settings?: unknown;
   intro_settings?: unknown;
   homepage_content_settings?: unknown;
@@ -496,43 +502,142 @@ export async function getHeroImage() {
   return heroImage;
 }
 
+/**
+ * Loads enabled homepage carousel slides and resolves their published images.
+ * Returns an empty array when no usable slides are configured so the Hero
+ * component can continue using the existing single-image fallback.
+ */
+export async function getHeroSlides(): Promise<
+  { id: string; src: string; alt: string }[]
+> {
+  const row = await fetchSettingsRow();
+
+  const slides = mergeHeroCarouselSlides(row?.hero_settings)
+    .filter((slide) => slide.enabled);
+
+  if (slides.length === 0) return [];
+
+  const mediaMap = await fetchPublishedMediaMap(
+    slides.map((slide) => slide.mediaId)
+  );
+
+  return slides
+    .map((slide) => {
+      const media = mediaMap.get(slide.mediaId);
+
+      if (!media?.url) return null;
+
+      return {
+        id: slide.id,
+        src: media.url,
+        alt: slide.alt || media.alt || "Leaders Eco Tours adventure"
+      };
+    })
+    .filter(
+      (slide): slide is { id: string; src: string; alt: string } =>
+        slide !== null
+    );
+}
+
 export async function getFooterSettings() {
   const row = await fetchSettingsRow();
   const settings = mergeFooterBackgroundSettings(row?.footer_settings);
-  if (settings.mediaId) {
-    const db = createSupabaseAdminClient();
-    if (db) {
-      const { data } = await db
+  const rawBuilder = mergeFooterBuilder(row?.footer_settings);
+  let builder = rawBuilder;
+  const db = createSupabaseAdminClient();
+  if (rawBuilder && db) {
+    const fIds = Array.from(
+      new Set(
+        [
+          rawBuilder.logoMediaId,
+          rawBuilder.background?.mediaId,
+          rawBuilder.landscapeBand?.mediaId
+        ].filter((id): id is string => Boolean(id))
+      )
+    );
+    if (fIds.length > 0) {
+      const { data: fRows } = await db
         .from("media")
-        .select("path, alt")
-        .eq("id", settings.mediaId)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (data?.path) {
-        const url = await resolveMediaUrl(data.path as string);
-        if (url) {
-          return {
-            ...settings,
-            image: {
-              src: url,
-              alt: (data.alt as string) || "Footer nature background"
+        .select("id, path")
+        .in("id", fIds)
+        .is("deleted_at", null);
+      const { urls } = await resolveMediaUrlsBatch(
+        (fRows ?? []).map((r) => r.path as string).filter(Boolean)
+      );
+      const fMap = new Map<string, string>();
+      for (const r of fRows ?? []) {
+        const u = urls.get(r.path as string);
+        if (u) fMap.set(r.id as string, u);
+      }
+      builder = {
+        ...rawBuilder,
+        logoUrl:
+          (rawBuilder.logoMediaId && fMap.get(rawBuilder.logoMediaId)) ||
+          (rawBuilder.logoUrl?.startsWith("blob:") ? "" : rawBuilder.logoUrl),
+        background: rawBuilder.background
+          ? {
+              ...rawBuilder.background,
+              imageUrl:
+                (rawBuilder.background.mediaId && fMap.get(rawBuilder.background.mediaId)) ||
+                (rawBuilder.background.imageUrl?.startsWith("blob:")
+                  ? ""
+                  : rawBuilder.background.imageUrl)
             }
-          };
-        }
+          : undefined,
+        landscapeBand: rawBuilder.landscapeBand
+          ? {
+              ...rawBuilder.landscapeBand,
+              imageUrl:
+                (rawBuilder.landscapeBand.mediaId && fMap.get(rawBuilder.landscapeBand.mediaId)) ||
+                (rawBuilder.landscapeBand.imageUrl?.startsWith("blob:")
+                  ? ""
+                  : rawBuilder.landscapeBand.imageUrl)
+            }
+          : undefined
+      };
+    }
+  }
+  if (settings.mediaId && db) {
+    const { data } = await db
+      .from("media")
+      .select("path, alt")
+      .eq("id", settings.mediaId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (data?.path) {
+      const url = await resolveMediaUrl(data.path as string);
+      if (url) {
+        return {
+          ...settings,
+          builder,
+          image: {
+            src: url,
+            alt: (data.alt as string) || "Footer nature background"
+          }
+        };
       }
     }
   }
-  return { ...settings, image: null };
+  return { ...settings, builder, image: null };
 }
-export async function getContactImage() { return contactImage; }
+
+export async function getContactImage() {
+  return contactImage;
+}
 
 export async function getImageCredits() {
   const fromDb = await getCachedCredits();
   return { copy: imageCreditsCopy, items: fromDb ?? imageCredits };
 }
 
-export async function getDestinationPageCopy() { return destinationPageCopy; }
-export async function getAdminCopy() { return adminCopy; }
+export async function getDestinationPageCopy() {
+  return destinationPageCopy;
+}
+
+export async function getAdminCopy() {
+  return adminCopy;
+}
+
 export async function getSections() {
   const row = await fetchSettingsRow();
   const why = mergeWhyChoose(row?.why_choose_settings);
@@ -578,5 +683,6 @@ export async function getSections() {
     why
   };
 }
+
 export { getEnquiryCopy } from "./enquiry";
 export { getLaunchCopy } from "./launch";
