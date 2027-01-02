@@ -73,6 +73,9 @@ export function CampEditor({
   initialMedia: AdminMediaItem[];
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<
+    "basics" | "details" | "lists" | "media" | "faqs" | "seo"
+  >("basics");
   const [form, setForm] = useState<CampEditorInitial>(initial);
   const [highlightsText, setHighlightsText] = useState(toLines(initial.highlights));
   const [inclusionsText, setInclusionsText] = useState(toLines(initial.inclusions));
@@ -340,8 +343,40 @@ export function CampEditor({
         </p>
       )}
 
-      {/* Basic details */}
-      <section className="admin-panel">
+      <div className="admin-camp-tabs" data-active-camp-tab={activeTab}>
+        <nav
+          className="admin-settings-tabbar"
+          role="tablist"
+          aria-label="Camp editor sections"
+        >
+          {(
+            [
+              ["basics", "Basics"],
+              ["details", "Details & Price"],
+              ["lists", "Itinerary & Lists"],
+              ["media", "Media & PDF"],
+              ["faqs", "FAQs"],
+              ["seo", "SEO"]
+            ] as const
+          ).map(([key, label]) => {
+            const isActive = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`admin-settings-tab${isActive ? " is-active" : ""}`}
+                onClick={() => setActiveTab(key)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Basic details */}
+        <section className="admin-panel" data-camp-tab="basics">
         <div className="admin-panel-head">
           <h2>Camp basics</h2>
           {form.is_placeholder && (
@@ -417,7 +452,7 @@ export function CampEditor({
       </section>
 
       {/* Categories & canonical URL */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="basics">
         <h2>Categories (tick all that apply)</h2>
         <p className="admin-muted">
           A camp can appear in multiple categories at once. One edit updates it everywhere.
@@ -498,7 +533,7 @@ export function CampEditor({
       </section>
 
       {/* Details & Pricing */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="details">
         <h2>Camp details &amp; price</h2>
         <p className="admin-muted">Leave any field empty to hide it on the live page.</p>
 
@@ -557,7 +592,7 @@ export function CampEditor({
       </section>
 
       {/* Lists */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="lists">
         <h2>Lists (one item per line — leave blank to hide)</h2>
         <div className="admin-form-grid">
           <label className="admin-full">
@@ -610,7 +645,7 @@ export function CampEditor({
       </section>
 
       {/* Images & Itinerary PDF */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="media">
         <h2>Photos &amp; Itinerary PDF</h2>
 
         <InlineImageUpload
@@ -718,7 +753,7 @@ export function CampEditor({
       </section>
 
       {/* FAQs */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="faqs">
         <div className="admin-panel-head">
           <h2>FAQs (optional)</h2>
           <button
@@ -859,7 +894,7 @@ export function CampEditor({
       </section>
 
       {/* SEO */}
-      <section className="admin-panel">
+      <section className="admin-panel" data-camp-tab="seo">
         <h2>Search &amp; sharing (optional)</h2>
         <div className="admin-form-grid">
           <label className="admin-full">
@@ -888,6 +923,7 @@ export function CampEditor({
           </label>
         </div>
       </section>
+      </div>
     </div>
   );
 }

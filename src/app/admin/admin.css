@@ -1400,3 +1400,23 @@
 .admin-settings-tabs[data-active-tab="safety"] #section-socials {
   display: none;
 }
+
+/* ---- Admin Camps Editor horizontal category tabs (reuses .admin-settings-tabbar) ---- */
+.admin-camp-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-camp-tabs > [data-camp-tab] {
+  display: none;
+}
+
+.admin-camp-tabs[data-active-camp-tab="basics"] > [data-camp-tab="basics"],
+.admin-camp-tabs[data-active-camp-tab="details"] > [data-camp-tab="details"],
+.admin-camp-tabs[data-active-camp-tab="lists"] > [data-camp-tab="lists"],
+.admin-camp-tabs[data-active-camp-tab="media"] > [data-camp-tab="media"],
+.admin-camp-tabs[data-active-camp-tab="faqs"] > [data-camp-tab="faqs"],
+.admin-camp-tabs[data-active-camp-tab="seo"] > [data-camp-tab="seo"] {
+  display: block;
+}
