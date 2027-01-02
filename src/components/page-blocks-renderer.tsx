@@ -20,8 +20,74 @@ function headingStyleProps(style?: HeadingStyle): {
 
 export type ResolvedMediaMap = Record<string, { url: string; alt: string }>;
 
+const ALLOWED_HTML_TAGS = new Set([
+  "p",
+  "br",
+  "h3",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "ul",
+  "ol",
+  "li",
+  "a"
+]);
+
+function isSafeHref(raw: string): boolean {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return false;
+  return (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("mailto:") ||
+    trimmed.startsWith("tel:")
+  );
+}
+
+function escapeAttr(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function sanitizeRichHtml(input: string): string {
+  // Remove dangerous container elements including their contents
+  const stripped = input
+    .replace(/<(script|style|iframe|object|embed|svg|math)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+
+  return stripped.replace(/<\/?([a-z0-9]+)([^>]*)>/gi, (_match, rawTag: string, rawAttrs: string) => {
+    const tag = rawTag.toLowerCase();
+    if (!ALLOWED_HTML_TAGS.has(tag)) return "";
+    const isClosing = _match.startsWith("</");
+    if (isClosing) {
+      return tag === "br" ? "" : `</${tag}>`;
+    }
+    if (tag === "br") return "<br />";
+    if (tag === "a") {
+      const hrefMatch = rawAttrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+      const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "") : "";
+      if (isSafeHref(href)) {
+        return `<a href="${escapeAttr(href.trim())}">`;
+      }
+      return "<a>";
+    }
+    return `<${tag}>`;
+  });
+}
+
+function looksLikeHtml(value: string): boolean {
+  return /<\/?(p|br|h3|strong|b|em|i|ul|ol|li|a|div|span)\b/i.test(value);
+}
+
 /**
- * Renders structured page blocks safely as plain React elements (zero raw HTML).
+ * Renders structured page blocks safely (plain React elements for plain text,
+ * strict allowlist sanitisation for RichTextEditor HTML).
  */
 export function PageBlocksRenderer({
   blocks,
@@ -56,6 +122,16 @@ export function PageBlocksRenderer({
           }
 
           case "text":
+            if (looksLikeHtml(block.body)) {
+              return (
+                <section key={block.id} className="cms-block cms-block-text">
+                  <div
+                    className="container cms-prose"
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(block.body) }}
+                  />
+                </section>
+              );
+            }
             return (
               <section key={block.id} className="cms-block cms-block-text">
                 <div className="container cms-prose">

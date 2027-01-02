@@ -1420,3 +1420,22 @@
 .admin-camp-tabs[data-active-camp-tab="seo"] > [data-camp-tab="seo"] {
   display: block;
 }
+
+/* ---- Admin Pages Editor horizontal 5-tab bar (reuses .admin-settings-tabbar) ---- */
+.admin-page-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-page-tabs > [data-page-tab] {
+  display: none;
+}
+
+.admin-page-tabs[data-active-page-tab="basics"] > [data-page-tab="basics"],
+.admin-page-tabs[data-active-page-tab="content"] > [data-page-tab="content"],
+.admin-page-tabs[data-active-page-tab="editor"] > [data-page-tab="editor"],
+.admin-page-tabs[data-active-page-tab="styling"] > [data-page-tab="styling"],
+.admin-page-tabs[data-active-page-tab="seo"] > [data-page-tab="seo"] {
+  display: block;
+}
