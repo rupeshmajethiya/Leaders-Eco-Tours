@@ -303,58 +303,6 @@ export const DEFAULT_CMS_PAGES: Record<string, DefaultCmsPage> = {
     ]
   },
 
-  "about-us": {
-    slug: "about-us",
-    title: "About Us",
-    seoTitle: "About Us | Leaders Eco Tours",
-    seoDescription:
-      "Leaders Eco Tours organises camps, educational trips, and nature programmes across India with more than 20 years of experience.",
-    blocks: [
-      {
-        id: "about-intro-h",
-        type: "heading",
-        level: "h2",
-        text: "Explore. Experience. Learn. Lead.",
-        subtitle:
-          "More than 20 years of organising camps, educational trips, and nature programmes across India."
-      },
-      {
-        id: "about-intro-t",
-        type: "text",
-        body: "At Leaders Eco Tours, we believe that the greatest lessons in life are often learned beyond the classroom.\n\nFor more than 20 years, we have organised camps, educational journeys, and nature programmes across India for children, teenagers, college students, and school groups. Every programme is built around outdoor learning, teamwork, curiosity, and personal growth."
-      },
-      {
-        id: "about-what-we-do",
-        type: "cards",
-        heading: "What We Organise",
-        subtitle: "",
-        columns: "3",
-        items: [
-          {
-            title: "Summer Camps",
-            text: "Structured seasonal camps designed to build confidence, friendships, independence, and outdoor skills."
-          },
-          {
-            title: "Educational Trips & Tours",
-            text: "Guided journeys that connect nature, wildlife, history, and culture with active student learning."
-          },
-          {
-            title: "Leadership & Group Programmes",
-            text: "Team-based outdoor programmes focused on communication, responsibility, and collaborative growth."
-          }
-        ]
-      },
-      {
-        id: "about-cta",
-        type: "cta",
-        heading: "Ready to plan an outdoor journey?",
-        text: "Get in touch with our team to explore upcoming camps or discuss a programme for your group.",
-        buttonLabel: "Enquire Now",
-        buttonHref: "/#enquire-form"
-      }
-    ]
-  },
-
   "volunteer-with-us": {
     slug: "volunteer-with-us",
     title: "Volunteer with Us",
